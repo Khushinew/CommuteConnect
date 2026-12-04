@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from database import client, db
 from routes.passenger_requests import router as passenger_router
+from routes.driver_journey import router as driver_router
+
 app = FastAPI(
     title="CommuteConnect API",
     description = "Intelligence Shared Commute Network1",
@@ -8,6 +10,7 @@ app = FastAPI(
 )
 
 app.include_router(passenger_router)
+app.include_router(driver_router)
 
 @app.get("/")
 def home():

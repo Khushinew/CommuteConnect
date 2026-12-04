@@ -27,4 +27,17 @@ def create_passenger_request(request: PassengerRequest):
             status_code = 500,
             detail = "Unable to sve passenger request"
     )
-    
+
+@router.get("/")
+def get_passenger_requests():
+    requests= list(
+        db.passenger_requests.find().sort("departure_time", 1)
+    )
+
+    for request in requests:
+        request["_id"] = str(request["_id"])
+
+    return {
+        "total_requests": len(requests),
+        "requests": requests
+    }
