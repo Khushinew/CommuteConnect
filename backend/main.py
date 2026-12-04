@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from database import client, db
 from routes.passenger_requests import router as passenger_router
 app = FastAPI(
-    title="CommuteConnect API",
+    title="ShareWay API",
     description = "Intelligence Shared Commute Network1",
     version = "1.0"
 )
