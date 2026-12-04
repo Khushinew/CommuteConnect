@@ -14,7 +14,7 @@ def home():
     return{
         "message": "Welcome to CommuteConnect!"
     }
-
+print("Starting FastAPI server...")
 @app.get("/health")
 def health_check():
     return{
