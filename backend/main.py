@@ -38,20 +38,19 @@ app.include_router(registration_router)
 from database import client, db
 from routes.passenger_requests import router as passenger_router
 app = FastAPI(
-    title="CommuteConnect API",
+    title="ShareWay API",
     description = "Intelligence Shared Commute Network1",
     version = "1.0"
 )
 
-app.include_router(passenger_router)
+
 
 @app.get("/")
 def home():
     return {
         "message": "Welcome to ShareWay API"
     }
-
-
+  
 @app.get("/health")
 def health():
     return {
