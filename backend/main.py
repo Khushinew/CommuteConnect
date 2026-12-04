@@ -7,7 +7,7 @@ app = FastAPI(
     version = "1.0"
 )
 
-app.include_router(passenger_router)
+
 
 @app.get("/")
 def home():
