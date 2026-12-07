@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from models.passenger import PassengerRequest
-from database import db
+from database import passenger_requests_collection
 
 router = APIRouter(
     prefix = "/passenger-requests",
@@ -12,8 +12,7 @@ def create_passenger_request(request: PassengerRequest):
     try:
         request_data = request.model_dump()
         request_data["status"] = "pending"
-        result = db.passenger_requests.insert_one(request_data)
-
+        result = passenger_requests_collection.insert_one(request_data)
         return{
             "message": "Ride request submitted successfully!",
             "request_id": str(result.inserted_id),
@@ -30,9 +29,9 @@ def create_passenger_request(request: PassengerRequest):
 
 @router.get("/")
 def get_passenger_requests():
-    requests= list(
-        db.passenger_requests.find().sort("departure_time", 1)
-    )
+    requests = list(
+    passenger_requests_collection.find().sort("departure_time", 1)
+)
 
     for request in requests:
         request["_id"] = str(request["_id"])

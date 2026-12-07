@@ -21,6 +21,7 @@ database = client[DATABASE_NAME]
 
 users_collection = database["users"]
 passenger_requests_collection = database["passenger_requests"]
+driver_journeys_collection = database["driver_journeys"]
 
 
 def connect_database():

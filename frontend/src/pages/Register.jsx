@@ -1,5 +1,8 @@
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+const API_URL = "http://127.0.0.1:8000/api/register";
 
 const initialForm = {
   role: "passenger",
@@ -14,10 +17,13 @@ const initialForm = {
 };
 
 function Register() {
+  const navigate = useNavigate();
+
   const [form, setForm] = useState(initialForm);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const isDriver = form.role === "driver";
 
@@ -38,7 +44,11 @@ function Register() {
   ];
 
   const updateField = (key, value) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+
     setMessage("");
   };
 
@@ -46,6 +56,7 @@ function Register() {
     const value = form[key]?.trim() || "";
 
     if (key === "role") return true;
+
     if (!value) return false;
 
     if (key === "email") {
@@ -76,20 +87,29 @@ function Register() {
   };
 
   const completeStep = (key) => {
-    const index = steps.findIndex((step) => step.key === key);
+    const index = steps.findIndex(
+      (step) => step.key === key
+    );
 
     if (validateField(key)) {
-      setProgress((current) => Math.max(current, index + 1));
+      setProgress((current) =>
+        Math.max(current, index + 1)
+      );
     }
   };
 
   const handleRole = (role) => {
-    setForm((prev) => ({ ...prev, role }));
+    setForm((prev) => ({
+      ...prev,
+      role,
+    }));
+
     setProgress(1);
     setMessage("");
   };
 
-  const handleSubmit = (e) => {
+  // Registration API integration
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const invalidStep = steps.find(
@@ -101,12 +121,71 @@ function Register() {
       return;
     }
 
-    setMessage(
-      "Your registration form is complete! Backend registration will be connected later."
-    );
-    setProgress(steps.length);
+    setLoading(true);
+    setMessage("");
+
+    const registrationData = {
+      full_name: form.fullName.trim(),
+      email: form.email.trim().toLowerCase(),
+      mobile: form.mobile.trim(),
+      password: form.password,
+      role: form.role,
+
+      vehicle_type: isDriver
+        ? form.vehicleType
+        : null,
+
+      vehicle_number: isDriver
+        ? form.vehicleNumber.trim().toUpperCase()
+        : null,
+
+      passenger_capacity: isDriver
+        ? Number(form.capacity)
+        : null,
+    };
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+        },
+
+        body: JSON.stringify(registrationData),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          typeof result.detail === "string"
+            ? result.detail
+            : "Registration failed. Please check your details."
+        );
+      }
+
+      // Registration successful
+      setProgress(steps.length);
+
+      // Redirect to Login
+      navigate("/login", {
+        state: {
+          registered: true,
+        },
+      });
+
+    } catch (error) {
+      setMessage(
+        error.message || "Unable to connect to the server."
+      );
+
+    } finally {
+      setLoading(false);
+    }
   };
 
+  // Reusable input component
   const renderInput = (
     key,
     label,
@@ -116,25 +195,32 @@ function Register() {
   ) => (
     <div className="field-card" key={key}>
       <label htmlFor={key}>{label}</label>
+
       <input
         id={key}
         type={type}
         placeholder={placeholder}
         value={form[key]}
-        onChange={(e) => updateField(key, e.target.value)}
+        onChange={(e) =>
+          updateField(key, e.target.value)
+        }
         onBlur={() => completeStep(key)}
         required
         {...extra}
       />
+
       {key === "password" && (
         <button
           type="button"
           className="password-toggle"
-          onClick={() => setShowPassword(!showPassword)}
+          onClick={() =>
+            setShowPassword(!showPassword)
+          }
         >
           {showPassword ? "Hide" : "Show"}
         </button>
       )}
+
       {key === "confirmPassword" &&
         form.confirmPassword &&
         form.password !== form.confirmPassword && (
@@ -147,25 +233,34 @@ function Register() {
 
   return (
     <div className="register-page">
+
+      {/* Mobile Brand */}
       <header className="mobile-brand">
         <span className="brand-icon">↗</span>
         ShareWay
       </header>
 
       <main className="register-container">
+
+        {/* Left Journey Panel */}
         <section className="journey-panel">
+
           <div className="brand">
             <span className="brand-icon">↗</span>
             ShareWay
           </div>
 
           <div className="journey-heading">
-            <span className="eyebrow">YOUR JOURNEY STARTS HERE</span>
+            <span className="eyebrow">
+              YOUR JOURNEY STARTS HERE
+            </span>
+
             <h1>
               One route.
               <br />
               <span>Shared journey.</span>
             </h1>
+
             <p>
               Create your account and travel smarter with
               people going in the same direction.
@@ -173,15 +268,20 @@ function Register() {
           </div>
 
           <div className="journey-progress">
+
             <div className="progress-label">
               <span>YOUR JOURNEY</span>
+
               <strong>
                 {Math.min(
-                  Math.round((progress / steps.length) * 100),
+                  Math.round(
+                    (progress / steps.length) * 100
+                  ),
                   100
                 )}%
               </strong>
             </div>
+
             <div className="progress-bar">
               <div
                 className="progress-fill"
@@ -193,13 +293,20 @@ function Register() {
                 }}
               />
             </div>
+
           </div>
 
           <div className="journey-note">
             <span>🚗</span>
+
             <div>
-              <strong>Every journey begins with one step.</strong>
-              <p>Complete your details to move forward.</p>
+              <strong>
+                Every journey begins with one step.
+              </strong>
+
+              <p>
+                Complete your details to move forward.
+              </p>
             </div>
           </div>
 
@@ -208,23 +315,38 @@ function Register() {
             <span>Fair distance-based fares</span>
             <span>Shared journeys</span>
           </div>
+
         </section>
 
+        {/* Right Registration Form */}
         <section className="form-panel">
+
           <div className="form-heading">
-            <span className="eyebrow">LET'S GET YOU STARTED</span>
+            <span className="eyebrow">
+              LET'S GET YOU STARTED
+            </span>
+
             <h2>Create your account</h2>
-            <p>Follow the road and complete your registration.</p>
+
+            <p>
+              Follow the road and complete your registration.
+            </p>
           </div>
 
           <form onSubmit={handleSubmit}>
+
             <div
               className="form-journey"
-              style={{ "--progress": progress }}
+              style={{
+                "--progress": progress,
+              }}
             >
+
               <div className="road-track">
+
                 <div className="road-line" />
 
+                {/* Moving Car */}
                 <div
                   className="moving-car"
                   style={{
@@ -234,29 +356,47 @@ function Register() {
                   🚗
                 </div>
 
+                {/* Road Stops */}
                 {steps.map((step, index) => (
                   <div
                     className={`road-stop ${
                       index < progress ? "completed" : ""
-                    } ${index === progress ? "active" : ""}`}
-                    style={{ top: `${index * 112 + 13}px` }}
+                    } ${
+                      index === progress ? "active" : ""
+                    }`}
+                    style={{
+                      top: `${index * 112 + 13}px`,
+                    }}
                     key={step.key}
                   >
                     <span />
                   </div>
                 ))}
+
               </div>
 
+              {/* Form Fields */}
               <div className="form-fields">
+
+                {/* Role Selection */}
                 <div className="field-card role-card">
-                  <label>How would you like to use ShareWay?</label>
+
+                  <label>
+                    How would you like to use ShareWay?
+                  </label>
+
                   <div className="role-options">
+
                     <button
                       type="button"
                       className={
-                        form.role === "passenger" ? "selected" : ""
+                        form.role === "passenger"
+                          ? "selected"
+                          : ""
                       }
-                      onClick={() => handleRole("passenger")}
+                      onClick={() =>
+                        handleRole("passenger")
+                      }
                     >
                       <span>🧑</span>
                       <strong>Passenger</strong>
@@ -266,23 +406,32 @@ function Register() {
                     <button
                       type="button"
                       className={
-                        form.role === "driver" ? "selected" : ""
+                        form.role === "driver"
+                          ? "selected"
+                          : ""
                       }
-                      onClick={() => handleRole("driver")}
+                      onClick={() =>
+                        handleRole("driver")
+                      }
                     >
                       <span>🚕</span>
                       <strong>Driver</strong>
                       <small>Share your journey</small>
                     </button>
+
                   </div>
                 </div>
 
+                {/* Personal Details */}
                 {renderInput(
                   "fullName",
                   "Full name",
                   "Enter your full name",
                   "text",
-                  { autoComplete: "name", minLength: 2 }
+                  {
+                    autoComplete: "name",
+                    minLength: 2,
+                  }
                 )}
 
                 {renderInput(
@@ -290,7 +439,9 @@ function Register() {
                   "Email address",
                   "you@example.com",
                   "email",
-                  { autoComplete: "email" }
+                  {
+                    autoComplete: "email",
+                  }
                 )}
 
                 {renderInput(
@@ -305,6 +456,7 @@ function Register() {
                   }
                 )}
 
+                {/* Driver Details */}
                 {isDriver && (
                   <>
                     <div className="section-label">
@@ -312,20 +464,40 @@ function Register() {
                     </div>
 
                     <div className="field-card">
-                      <label htmlFor="vehicleType">Vehicle type</label>
+                      <label htmlFor="vehicleType">
+                        Vehicle type
+                      </label>
+
                       <select
                         id="vehicleType"
                         value={form.vehicleType}
                         onChange={(e) =>
-                          updateField("vehicleType", e.target.value)
+                          updateField(
+                            "vehicleType",
+                            e.target.value
+                          )
                         }
-                        onBlur={() => completeStep("vehicleType")}
+                        onBlur={() =>
+                          completeStep("vehicleType")
+                        }
                         required
                       >
-                        <option value="">Select vehicle type</option>
-                        <option value="Auto Rickshaw">Auto Rickshaw</option>
-                        <option value="Car">Car</option>
-                        <option value="SUV">SUV</option>
+                        <option value="">
+                          Select vehicle type
+                        </option>
+
+                        <option value="Auto Rickshaw">
+                          Auto Rickshaw
+                        </option>
+
+                        <option value="Car">
+                          Car
+                        </option>
+
+                        <option value="Taxi">
+                          Taxi
+                        </option>
+
                       </select>
                     </div>
 
@@ -341,11 +513,16 @@ function Register() {
                       "Passenger capacity",
                       "Available passenger seats",
                       "number",
-                      { min: 1, max: 20 }
+                      {
+                        min: 1,
+                        max: 20,
+                      }
                     )}
+
                   </>
                 )}
 
+                {/* Account Security */}
                 <div className="section-label">
                   <span>ACCOUNT SECURITY</span>
                 </div>
@@ -355,7 +532,10 @@ function Register() {
                   "Password",
                   "Create a password (min. 8 characters)",
                   showPassword ? "text" : "password",
-                  { autoComplete: "new-password", minLength: 8 }
+                  {
+                    autoComplete: "new-password",
+                    minLength: 8,
+                  }
                 )}
 
                 {renderInput(
@@ -363,33 +543,44 @@ function Register() {
                   "Confirm password",
                   "Enter your password again",
                   showPassword ? "text" : "password",
-                  { autoComplete: "new-password" }
+                  {
+                    autoComplete: "new-password",
+                  }
                 )}
+
               </div>
             </div>
 
+            {/* Error Message */}
             {message && (
               <div
-                className={
-                  message.startsWith("Your registration")
-                    ? "success-message"
-                    : "error-message"
-                }
-                role="status"
+                className="error-message"
+                role="alert"
               >
                 {message}
               </div>
             )}
 
-            <button type="submit" className="submit-button">
-              Complete registration <span>→</span>
+            {/* Submit Button */}
+            <button
+              type="submit"
+              className="submit-button"
+              disabled={loading}
+            >
+              {loading
+                ? "Creating account..."
+                : "Complete registration"}
+
+              {!loading && <span> →</span>}
             </button>
 
             <p className="form-bottom">
               By continuing, you agree to use ShareWay responsibly.
             </p>
+
           </form>
         </section>
+
       </main>
     </div>
   );
