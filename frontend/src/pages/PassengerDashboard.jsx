@@ -1,11 +1,14 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import ShareWayMap from "../components/ShareWayMap";
 import "./PassengerDashboard.css";
 
 function PassengerDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const userName = location.state?.user?.full_name || "Passenger";
 
   const [activeMenu, setActiveMenu] = useState("Overview");
   const [pickup, setPickup] = useState("");
@@ -64,9 +67,11 @@ function PassengerDashboard() {
         </div>
 
         <div className="passenger-profile">
-          <div className="passenger-avatar">P</div>
+          <div className="passenger-avatar">
+            {userName.charAt(0).toUpperCase()}
+          </div>
           <div>
-            <h3>Passenger</h3>
+            <h3>{userName}</h3>
             <p>Journey explorer</p>
           </div>
         </div>
@@ -148,9 +153,11 @@ function PassengerDashboard() {
             </button>
 
             <div className="passenger-top-profile">
-              <div className="passenger-avatar small">P</div>
+              <div className="passenger-avatar small">
+                {userName.charAt(0).toUpperCase()}
+              </div>
               <div>
-                <strong>Passenger</strong>
+                <strong>{userName}</strong>
                 <p>My account</p>
               </div>
             </div>
@@ -166,6 +173,8 @@ function PassengerDashboard() {
             <span className="passenger-eyebrow">
               YOUR CITY. YOUR JOURNEY.
             </span>
+
+            <h2>Welcome back, {userName}!</h2>
 
             <h1>
               Every journey is
