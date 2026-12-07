@@ -6,15 +6,53 @@ import "./Login.css";
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
-    console.log("Email:", email);
-    console.log("Password:", password);
+    setError("");
+    setLoading(true);
 
-    // Backend authentication will be connected here.
+    try {
+      const response = await fetch("http://127.0.0.1:8000/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password: password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.detail || "Invalid email or password");
+        return;
+      }
+
+      if (data.user.role === "passenger") {
+        navigate("/passenger-dashboard", {
+          state: { user: data.user },
+        });
+      } else if (data.user.role === "driver") {
+        navigate("/driver-dashboard", {
+          state: { user: data.user },
+        });
+      } else {
+        setError("Invalid user role");
+      }
+
+    } catch {
+      setError("Unable to connect to the server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -67,8 +105,18 @@ function Login() {
 
             </div>
 
-            <button type="submit" className="login-button">
-              Login
+            {error && (
+              <p style={{ color: "red", marginTop: "12px" }}>
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="login-button"
+              disabled={loading}
+            >
+              {loading ? "Logging in..." : "Login"}
               <span>→</span>
             </button>
 
