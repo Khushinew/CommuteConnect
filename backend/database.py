@@ -1,22 +1,35 @@
 import os
+
 from dotenv import load_dotenv
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 
 load_dotenv()
 
-MONGODB_URI = os.getenv("MONGO_URI")
+MONGODB_URL = os.getenv("MONGODB_URL")
+DATABASE_NAME = os.getenv("DATABASE_NAME", "commuteconnect")
+
+if not MONGODB_URL:
+    raise RuntimeError("MONGODB_URL is missing from .env")
 
 client = MongoClient(
-    MONGODB_URI,
-    serverSelectionTimeoutMS = 5000
-
+    MONGODB_URL,
+    serverSelectionTimeoutMS=5000
 )
 
-db = client["commuteconnect"]
+database = client[DATABASE_NAME]
 
-if __name__ == "__main__":
+users_collection = database["users"]
+passenger_requests_collection = database["passenger_requests"]
+
+
+def connect_database():
     try:
         client.admin.command("ping")
         print("MongoDB connected successfully!")
-    except Exception as error:
-        print("Connection failed:", error)
+
+    except PyMongoError as error:
+        raise RuntimeError(
+            f"MongoDB connection failed: {error}"
+        ) from error
+
