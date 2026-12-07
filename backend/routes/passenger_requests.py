@@ -25,7 +25,7 @@ def create_passenger_request(request: PassengerRequest):
         print(f"Databaseerror: {error}")
         raise HTTPException(
             status_code = 500,
-            detail = "Unable to sve passenger request"
+            detail = "Unable to save passenger request"
     )
 
 @router.get("/")
