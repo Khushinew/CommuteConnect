@@ -1,0 +1,897 @@
+
+.driver-dashboard {
+  --d-orange: #dc873c;
+  --d-dark: #38291f;
+  --d-muted: #93877d;
+  display: flex;
+  min-height: 100vh;
+  background: #faf8f5;
+  color: var(--d-dark);
+  font-family: "DM Sans", sans-serif;
+}
+
+.driver-dashboard * {
+  box-sizing: border-box;
+}
+
+.driver-sidebar {
+  width: 250px;
+  min-width: 250px;
+  padding: 28px 19px 20px;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-right: 1px solid #f0ece6;
+}
+
+.driver-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #4b3525;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.driver-brand > span > span {
+  color: #dc873c;
+}
+
+.driver-brand-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  color: white;
+  background: linear-gradient(140deg, #edaa63, #c56c2c);
+  box-shadow: 0 6px 14px #dc873c33;
+}
+
+.driver-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 38px 0 34px;
+  padding: 14px 11px;
+  border-radius: 15px;
+  background: #fbf4eb;
+}
+
+.driver-avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: #f8e4ce;
+  color: #b86b2b;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.driver-profile h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.driver-profile p {
+  margin: 4px 0 0;
+  color: #a19487;
+  font-size: 11px;
+}
+
+.driver-menu-label {
+  margin: 0 0 12px 12px;
+  color: #b0a59b;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.driver-navigation {
+  display: grid;
+  gap: 7px;
+}
+
+.driver-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #8e8176;
+  text-align: left;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .25s;
+}
+
+.driver-nav-item:hover,
+.driver-nav-item.active {
+  background: #fff1e2;
+  color: #bf702d;
+  transform: translateX(3px);
+}
+
+.driver-nav-icon {
+  width: 22px;
+  text-align: center;
+  font-size: 19px;
+}
+
+.driver-sidebar-bottom {
+  margin-top: auto;
+}
+
+.driver-support-card {
+  padding: 18px;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #fff5e9, #fcebd8);
+}
+
+.driver-support-card > span {
+  color: #d78a45;
+  font-size: 22px;
+}
+
+.driver-support-card h4 {
+  margin: 10px 0 5px;
+  font-size: 13px;
+}
+
+.driver-support-card p {
+  color: #9c8d7d;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.driver-logout {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: #a27e6f;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.driver-main {
+  min-width: 0;
+  flex: 1;
+  padding: 26px 34px 20px;
+}
+
+.driver-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.driver-breadcrumb {
+  margin: 0 0 6px;
+  color: #aa9e93;
+  font-size: 11px;
+}
+
+.driver-topbar h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.driver-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.driver-status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #eee9e2;
+  border-radius: 30px;
+  background: white;
+  color: #81756b;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c1b8af;
+}
+
+.status-dot.online {
+  background: #24a76c;
+  box-shadow: 0 0 0 4px #24a76c1e;
+}
+
+.driver-notification {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #eee9e2;
+  border-radius: 13px;
+  background: white;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.driver-welcome {
+  position: relative;
+  display: flex;
+  min-height: 245px;
+  overflow: hidden;
+  padding: 34px 40px;
+  border-radius: 23px;
+  background: linear-gradient(115deg, #633e27, #a96636);
+  color: white;
+}
+
+.driver-welcome-content {
+  position: relative;
+  z-index: 2;
+  max-width: 57%;
+}
+
+.driver-eyebrow,
+.driver-section-kicker {
+  display: block;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+}
+
+.driver-eyebrow {
+  color: #f4d4b1;
+}
+
+.driver-welcome h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(27px, 3vw, 39px);
+  line-height: 1.13;
+  letter-spacing: -1.5px;
+}
+
+.driver-welcome h1 span {
+  color: #ffd19f;
+}
+
+.driver-welcome-content > p {
+  max-width: 390px;
+  color: #f2dfcc;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.driver-online-button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 12px;
+  padding: 12px 17px;
+  border: 0;
+  border-radius: 10px;
+  background: white;
+  color: #9c5c2d;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.driver-online-button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px #0002;
+}
+
+.driver-online-button.active {
+  background: #fce9da;
+  color: #9d4b2c;
+}
+
+.driver-online-button > span:last-child {
+  margin-left: 9px;
+}
+
+.online-button-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2caf70;
+}
+
+.driver-welcome-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44%;
+  height: 100%;
+}
+
+.driver-orbit {
+  position: absolute;
+  top: -30px;
+  right: 55px;
+  width: 260px;
+  height: 260px;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  animation: driverRotate 18s linear infinite;
+}
+
+.driver-road {
+  position: absolute;
+  top: 42px;
+  right: 30px;
+  width: 210px;
+  height: 140px;
+  border: 2px dashed #ffffff45;
+  border-radius: 50%;
+  transform: rotate(-20deg);
+}
+
+.driver-car {
+  position: absolute;
+  top: 76px;
+  right: 115px;
+  font-size: 76px;
+  filter: drop-shadow(0 15px 10px #34201266);
+  animation: driverCarMove 3s ease-in-out infinite;
+}
+
+.driver-art-card {
+  position: absolute;
+  right: 30px;
+  bottom: 25px;
+  padding: 11px 15px;
+  border: 1px solid #ffffff35;
+  border-radius: 12px;
+  background: #ffffff20;
+  backdrop-filter: blur(10px);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.driver-art-card span {
+  margin-right: 7px;
+  color: #ffd6aa;
+}
+
+.driver-notice {
+  margin-top: 16px;
+  padding: 12px 15px;
+  border: 1px solid #f1dfc9;
+  border-radius: 11px;
+  background: #fff7ed;
+  color: #966333;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.driver-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+  margin: 23px 0 30px;
+}
+
+.driver-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 19px;
+  border: 1px solid #f0ece6;
+  border-radius: 17px;
+  background: white;
+  transition: .25s;
+}
+
+.driver-stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px #593c2410;
+}
+
+.driver-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.driver-stat-icon.orange {
+  background: #fff0df;
+  color: #dc873c;
+}
+
+.driver-stat-icon.green {
+  background: #e8f5e9;
+  color: #4b9b64;
+}
+
+.driver-stat-icon.purple {
+  background: #f0eafa;
+  color: #8968c6;
+}
+
+.driver-stat-card p {
+  margin: 0;
+  color: #998d82;
+  font-size: 10px;
+}
+
+.driver-stat-card h2 {
+  margin: 5px 0;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.driver-stat-card span {
+  color: #b0a59a;
+  font-size: 9px;
+}
+
+.driver-map-section {
+  margin: 28px 0;
+}
+
+.driver-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 17px;
+}
+
+.driver-section-kicker {
+  margin-bottom: 7px;
+  color: #a79888;
+}
+
+.driver-section-heading h2 {
+  margin: 0;
+  color: #443326;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.driver-section-heading p {
+  margin: 6px 0 0;
+  color: #9b8f83;
+  font-size: 11px;
+}
+
+.driver-map-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 30px;
+  background: #fff0df;
+  color: #b96e30;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.driver-map-badge span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #df934c;
+  animation: driverPulse 1.6s infinite;
+}
+
+.driver-map-frame {
+  width: 100%;
+  height: 390px;
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow: 0 10px 30px #51361c12;
+}
+
+.driver-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.driver-requests-card,
+.driver-vehicle-card {
+  padding: 23px;
+  border: 1px solid #f0ece6;
+  border-radius: 19px;
+  background: white;
+}
+
+.driver-section-heading.compact {
+  margin-bottom: 20px;
+}
+
+.driver-section-heading.compact h2 {
+  font-size: 18px;
+}
+
+.driver-request-count {
+  padding: 8px 11px;
+  border-radius: 20px;
+  background: #fff0df;
+  color: #bd7438;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.driver-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 15px;
+  text-align: center;
+}
+
+.driver-empty-state > div {
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 65px;
+  border-radius: 20px;
+  background: #fff1e2;
+  font-size: 30px;
+  animation: driverCarMove 3s ease-in-out infinite;
+}
+
+.driver-empty-state h3 {
+  margin: 15px 0 5px;
+  font-size: 13px;
+}
+
+.driver-empty-state p {
+  color: #a29588;
+  font-size: 10px;
+}
+
+.driver-empty-state button {
+  margin-top: 10px;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 9px;
+  background: #a96636;
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.driver-request-list {
+  display: grid;
+  gap: 14px;
+}
+
+.driver-request-item {
+  padding: 15px;
+  border: 1px solid #f0ece6;
+  border-radius: 13px;
+  background: #fffdfa;
+  transition: .2s;
+}
+
+.driver-request-item:hover {
+  border-color: #e9c7a5;
+  transform: translateY(-2px);
+}
+
+.driver-request-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.driver-request-avatar {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 12px;
+  background: #f9e8d6;
+  color: #a96636;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.driver-request-top h3 {
+  margin: 0;
+  font-size: 11px;
+}
+
+.driver-request-top p {
+  margin: 4px 0 0;
+  color: #a29588;
+  font-size: 9px;
+}
+
+.driver-request-top > strong {
+  margin-left: auto;
+  color: #3d8a58;
+  font-size: 14px;
+}
+
+.driver-request-route {
+  display: grid;
+  gap: 12px;
+  margin: 17px 0;
+  padding-left: 8px;
+}
+
+.driver-request-route > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.request-pickup-dot,
+.request-destination-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.request-pickup-dot {
+  background: #319d69;
+}
+
+.request-destination-dot {
+  background: #df934c;
+}
+
+.driver-request-route small {
+  color: #a79a8c;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.driver-request-route p {
+  margin: 3px 0 0;
+  color: #66584c;
+  font-size: 10px;
+}
+
+.driver-request-actions {
+  display: flex;
+  gap: 9px;
+}
+
+.driver-request-actions button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.request-dismiss {
+  border: 1px solid #eee6dc;
+  background: white;
+  color: #9c8b7d;
+}
+
+.request-accept {
+  border: 0;
+  background: #a96636;
+  color: white;
+}
+
+.driver-vehicle-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.vehicle-icon {
+  font-size: 24px;
+}
+
+.vehicle-illustration {
+  display: grid;
+  place-items: center;
+  min-height: 105px;
+  margin-bottom: 13px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #fff5e9, #fce9d4);
+  font-size: 57px;
+  animation: driverCarMove 3s ease-in-out infinite;
+}
+
+.driver-vehicle-card h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.driver-vehicle-card > p {
+  color: #a29588;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.vehicle-detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1ece6;
+  font-size: 10px;
+}
+
+.vehicle-detail-row span {
+  color: #9b8e82;
+}
+
+.vehicle-detail-row strong {
+  color: #5b4635;
+  text-align: right;
+}
+
+.vehicle-settings-button {
+  margin-top: auto;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff0df;
+  color: #a96636;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.driver-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 30px;
+  padding-top: 17px;
+  border-top: 1px solid #eee9e2;
+  color: #a99e93;
+  font-size: 10px;
+}
+
+@keyframes driverCarMove {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-9px) rotate(2deg); }
+}
+
+@keyframes driverRotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes driverPulse {
+  50% { box-shadow: 0 0 0 7px #df934c18; }
+}
+
+@media (max-width: 1050px) {
+  .driver-sidebar {
+    width: 210px;
+    min-width: 210px;
+  }
+
+  .driver-main {
+    padding: 22px;
+  }
+
+  .driver-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .driver-sidebar {
+    width: 68px;
+    min-width: 68px;
+    padding: 20px 9px;
+  }
+
+  .driver-brand {
+    justify-content: center;
+  }
+
+  .driver-brand > span,
+  .driver-profile > div:not(.driver-avatar),
+  .driver-menu-label {
+    display: none;
+  }
+
+  .driver-profile {
+    justify-content: center;
+    padding: 8px 0;
+    background: transparent;
+  }
+
+  .driver-nav-item {
+    justify-content: center;
+    padding: 13px 5px;
+    font-size: 0;
+  }
+
+  .driver-nav-icon {
+    font-size: 20px;
+  }
+
+  .driver-sidebar-bottom {
+    display: none;
+  }
+
+  .driver-main {
+    padding: 18px 13px;
+  }
+
+  .driver-welcome {
+    min-height: 240px;
+    padding: 25px 20px;
+  }
+
+  .driver-welcome-content {
+    max-width: 75%;
+  }
+
+  .driver-welcome-art {
+    opacity: .45;
+    width: 55%;
+  }
+
+  .driver-car {
+    right: 25px;
+    font-size: 55px;
+  }
+
+  .driver-orbit {
+    right: -50px;
+  }
+
+  .driver-stats {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .driver-map-frame {
+    height: 320px;
+  }
+
+  .driver-footer {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 430px) {
+  .driver-welcome-content {
+    max-width: 100%;
+  }
+
+  .driver-welcome-art {
+    opacity: .18;
+  }
+
+  .driver-section-heading {
+    align-items: flex-start;
+  }
+}
