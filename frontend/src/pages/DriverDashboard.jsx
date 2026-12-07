@@ -1,14 +1,18 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import ShareWayMap from "../components/ShareWayMap";
 import "./DriverDashboard.css";
 
 function DriverDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const userName = location.state?.user?.full_name || "Driver";
 
   const [activeMenu, setActiveMenu] = useState("Overview");
   const [isOnline, setIsOnline] = useState(false);
+
   const [requests, setRequests] = useState([
     {
       id: 1,
@@ -61,9 +65,11 @@ function DriverDashboard() {
         </div>
 
         <div className="driver-profile">
-          <div className="driver-avatar">D</div>
+          <div className="driver-avatar">
+            {userName.charAt(0).toUpperCase()}
+          </div>
           <div>
-            <h3>Driver</h3>
+            <h3>{userName}</h3>
             <p>Ride partner</p>
           </div>
         </div>
@@ -132,7 +138,11 @@ function DriverDashboard() {
         <section className="driver-welcome">
           <div className="driver-welcome-content">
             <span className="driver-eyebrow">YOUR ROAD. YOUR OPPORTUNITY.</span>
+
+            <h2>Welcome back, {userName}!</h2>
+
             <h1>Make every<br />ride <span>count.</span></h1>
+
             <p>
               Connect with passengers travelling in your direction
               and make better use of every journey.
