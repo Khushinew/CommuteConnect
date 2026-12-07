@@ -26,18 +26,18 @@ def create_driver_journey(journey: DriverJourney):
             detail="Unable to save driver journey"
         )
 
-    @router.get("/")
-    def get_driver_journeys():
-        journeys = list(
-            driver_journeys_collection.find(
-                {"status": "active"}
-            ).sort("departure_time", 1)
-        )
+@router.get("/")
+def get_driver_journeys():
+    journeys = list(
+        driver_journeys_collection.find(
+            {"status": "active"}
+        ).sort("departure_time", 1)
+    )
 
-        for journey in journeys:
-            journey["_id"] = str(journey["_id"])
+    for journey in journeys:
+        journey["_id"] = str(journey["_id"])
 
-        return {
-            "total_journeys": len(journeys),
-            "journeys": journeys
-        }
+    return {
+        "total_journeys": len(journeys),
+        "journeys": journeys
+    }

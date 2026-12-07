@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pymongo.errors import DuplicateKeyError
 
 from database import users_collection
-from models import RegistrationRequest
+from model import RegistrationRequest
 
 router = APIRouter(
     prefix="/api",
