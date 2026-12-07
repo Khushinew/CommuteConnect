@@ -12,6 +12,10 @@ from routes.registration import router as registration_router
 from routes.passenger_requests import router as passenger_router
 from routes.driver_journey import router as driver_router
 
+from routes.login import router as login_router
+from routes.registration import router as registration_router
+from routes.matches import router as matches_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -47,6 +51,8 @@ app.include_router(login_router)
 # Passenger and Driver APIs
 app.include_router(passenger_router)
 app.include_router(driver_router)
+
+app.include_router(matches_router)
 
 
 @app.get("/")
