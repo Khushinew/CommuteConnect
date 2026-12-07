@@ -3,9 +3,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routes.login import router as login_router
 
 from database import connect_database, client, database
+
+from routes.login import router as login_router
+from routes.registration import router as registration_router
 
 
 @asynccontextmanager
@@ -21,7 +23,7 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
-app.include_router(login_router)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -33,6 +35,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+
+
+# Registration and Login APIs
+app.include_router(registration_router)
+app.include_router(login_router)
 
 
 @app.get("/")
