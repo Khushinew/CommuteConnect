@@ -116,3 +116,192 @@
     font-size: 9px;
   }
 }
+
+/* =====================================
+   SHAREWAY MAP - FULL SCREEN
+===================================== */
+
+.shareway-map-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 350px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #f4f0e9;
+}
+
+.shareway-map-container .shareway-map {
+  width: 100%;
+  height: 100%;
+  min-height: 350px;
+  z-index: 1;
+}
+
+.shareway-map-fullscreen:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  border-radius: 0;
+  background: #f8f5f0;
+}
+
+.shareway-map-fullscreen:fullscreen .shareway-map {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+}
+
+.shareway-fullscreen-button {
+  position: absolute;
+  top: 55px;
+  right: 14px;
+  z-index: 1000;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 9px;
+  background: #38291f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 12px #00000025;
+}
+
+.shareway-fullscreen-button:hover {
+  background: #a96636;
+}
+
+.shareway-map-fullscreen .shareway-fullscreen-button {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+}
+
+/* =====================================
+   NEARBY REQUEST INDICATOR
+===================================== */
+
+.shareway-request-indicator {
+  position: absolute;
+  top: 55px;
+  left: 14px;
+  z-index: 1000;
+  max-width: 65%;
+  padding: 10px 13px;
+  border: 1px solid #f0dfca;
+  border-radius: 9px;
+  background: #fff;
+  color: #8e572e;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 3px 12px #00000015;
+}
+
+/* =====================================
+   REQUEST POPUP
+===================================== */
+
+.shareway-request-popup {
+  min-width: 210px;
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+.shareway-popup-tag {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: #fff1df;
+  color: #a96636;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.shareway-request-popup h3 {
+  margin: 10px 0;
+  color: #38291f;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.shareway-popup-route {
+  padding: 10px 0;
+  border-top: 1px solid #eee5dc;
+  border-bottom: 1px solid #eee5dc;
+}
+
+.shareway-popup-route p {
+  margin: 7px 0;
+  color: #76685c;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.shareway-popup-route strong {
+  color: #38291f;
+}
+
+.shareway-popup-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 5px;
+  color: #76685c;
+  font-size: 11px;
+}
+
+.shareway-popup-details strong {
+  color: #16845b;
+  font-size: 16px;
+}
+
+.shareway-popup-accept {
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px;
+  border: none;
+  border-radius: 8px;
+  background: #a96636;
+  color: white;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.shareway-popup-accept:hover {
+  background: #854d28;
+}
+
+.shareway-popup-accept:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   MOBILE MAP
+===================================== */
+
+@media (max-width: 600px) {
+  .shareway-map-container {
+    min-height: 280px;
+  }
+
+  .shareway-map-container .shareway-map {
+    min-height: 280px;
+  }
+
+  .shareway-fullscreen-button {
+    top: 48px;
+    right: 8px;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .shareway-request-indicator {
+    top: 48px;
+    left: 8px;
+    font-size: 9px;
+  }
+}
