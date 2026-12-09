@@ -30,7 +30,8 @@ function Login() {
       });
 
       const data = await response.json();
-
+      console.log("LOGIN USER DATA:", data.user);
+      
       if (!response.ok) {
         setError(data.detail || "Invalid email or password");
         return;
