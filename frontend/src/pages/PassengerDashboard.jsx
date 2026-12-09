@@ -7,6 +7,7 @@ import FindRide from "./passenger/FindRide";
 import MyJourneys from "./passenger/MyJourneys";
 import SavedPlaces from "./passenger/SavedPlaces";
 import Settings from "./passenger/Settings";
+import MyRideRequests from "./passenger/MyRideRequests";
 
 import "./PassengerDashboard.css";
 
@@ -21,58 +22,71 @@ function PassengerDashboard() {
   const [activeMenu, setActiveMenu] = useState("Overview");
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
-  const [travelDate, setTravelDate] = useState("");
   const [passengers, setPassengers] = useState("1");
   const [showMap, setShowMap] = useState(false);
   const [notice, setNotice] = useState("");
+  const [notificationOpen, setNotificationOpen] = useState(false);
 
   const menuItems = [
-    { icon: "⌂", name: "Overview" },
-    { icon: "⌖", name: "Find a Ride" },
-    { icon: "◷", name: "My Journeys" },
-    { icon: "♡", name: "Saved Places" },
-    { icon: "⚙", name: "Settings" },
+    { icon: "🏠", name: "Overview" },
+    { icon: "🔍", name: "Find a Ride" },
+    { icon: "📋", name: "My Ride Requests" },
+    { icon: "🚗", name: "My Journeys" },
+    { icon: "📍", name: "Saved Places" },
+    { icon: "⚙️", name: "Settings" }
   ];
 
   const handleSearch = (event) => {
     event.preventDefault();
 
     if (!pickup.trim() || !destination.trim()) {
-      setNotice("Please enter both pickup and destination.");
+      setNotice("Please enter both your pickup and destination.");
       setShowMap(false);
       return;
     }
 
-    if (pickup.trim().toLowerCase() === destination.trim().toLowerCase()) {
+    if (
+      pickup.trim().toLowerCase() ===
+      destination.trim().toLowerCase()
+    ) {
       setNotice("Pickup and destination cannot be the same.");
       setShowMap(false);
       return;
     }
 
-    setNotice(
-      "Your journey details have been submitted. Explore your journey map below."
-    );
-
+    setNotice("Your route is ready to explore.");
     setShowMap(true);
-
-    setTimeout(() => {
-      document.getElementById("passenger-map-section")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }, 150);
   };
 
   const handleMenuClick = (menuName) => {
     setActiveMenu(menuName);
     setNotice("");
     setShowMap(false);
+    setNotificationOpen(false);
+  };
+
+  const handleViewRequests = () => {
+    handleMenuClick("My Ride Requests");
+  };
+
+  const scrollToPlanner = () => {
+    document.getElementById("passenger-planner")?.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
   };
 
   const renderPage = () => {
     switch (activeMenu) {
       case "Find a Ride":
-        return <FindRide />;
+        return (
+          <FindRide
+            onViewRequests={handleViewRequests}
+          />
+        );
+
+      case "My Ride Requests":
+        return <MyRideRequests />;
 
       case "My Journeys":
         return <MyJourneys />;
@@ -98,29 +112,24 @@ function PassengerDashboard() {
                   YOUR CITY. YOUR JOURNEY.
                 </span>
 
-                <h2>Welcome back, {userName}!</h2>
+                <p className="passenger-welcome-small">
+                  Welcome back, {userName}!
+                </p>
 
                 <h1>
-                  Every journey is
+                  Good journeys
                   <br />
-                  better <span>together.</span>
+                  happen <span>together.</span>
                 </h1>
 
-                <p>
-                  Find a ride, share your route and make your
-                  everyday commute smarter.
+                <p className="passenger-welcome-description">
+                  Discover people travelling in your direction.
+                  Share your route and make every commute easier.
                 </p>
 
                 <button
                   className="passenger-primary-button"
-                  onClick={() => {
-                    document
-                      .getElementById("passenger-search")
-                      ?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center",
-                      });
-                  }}
+                  onClick={scrollToPlanner}
                 >
                   Plan your journey <span>→</span>
                 </button>
@@ -134,51 +143,88 @@ function PassengerDashboard() {
 
                 <div className="welcome-floating-card">
                   <span>✦</span>
-                  Smarter shared journeys
+                  Your next journey awaits
+                </div>
+
+                <div className="welcome-route-decoration">
+                  <span></span>
+                  <span></span>
                 </div>
               </div>
             </section>
 
-            <section className="passenger-stats">
-              <div className="passenger-stat-card">
-                <div className="stat-icon green">⌖</div>
-                <div>
-                  <p>Available rides</p>
-                  <h2>12</h2>
-                  <span>Nearby demo vehicles</span>
-                </div>
+            <section className="passenger-quick-actions">
+              <button
+                className="passenger-quick-card"
+                onClick={() => handleMenuClick("Find a Ride")}
+              >
+                <span className="quick-card-icon green">⌖</span>
+
+                <span className="quick-card-text">
+                  <strong>Find a ride</strong>
+                  <small>Explore matching journeys</small>
+                </span>
+
+                <span className="quick-card-arrow">↗</span>
+              </button>
+
+              <button
+                className="passenger-quick-card"
+                onClick={() => handleMenuClick("My Ride Requests")}
+              >
+                <span className="quick-card-icon orange">◷</span>
+
+                <span className="quick-card-text">
+                  <strong>My ride requests</strong>
+                  <small>Check driver responses</small>
+                </span>
+
+                <span className="quick-card-arrow">↗</span>
+              </button>
+
+              <button
+                className="passenger-quick-card"
+                onClick={() => handleMenuClick("Saved Places")}
+              >
+                <span className="quick-card-icon purple">♡</span>
+
+                <span className="quick-card-text">
+                  <strong>Saved places</strong>
+                  <small>Access favourite locations</small>
+                </span>
+
+                <span className="quick-card-arrow">↗</span>
+              </button>
+            </section>
+
+            <section className="passenger-section-heading passenger-overview-heading">
+              <div>
+                <span className="passenger-section-kicker">
+                  YOUR TRAVEL SPACE
+                </span>
+
+                <h2>Let's plan something.</h2>
+
+                <p>Everything you need for your next shared ride.</p>
               </div>
 
-              <div className="passenger-stat-card">
-                <div className="stat-icon orange">◷</div>
-                <div>
-                  <p>Upcoming journeys</p>
-                  <h2>02</h2>
-                  <span>Your planned trips</span>
-                </div>
-              </div>
-
-              <div className="passenger-stat-card">
-                <div className="stat-icon purple">♡</div>
-                <div>
-                  <p>Shared distance</p>
-                  <h2>48 km</h2>
-                  <span>Illustrative activity</span>
-                </div>
-              </div>
+              <span className="passenger-heading-decoration">✧</span>
             </section>
 
             <section className="passenger-lower-grid">
               <div
                 className="passenger-search-card"
-                id="passenger-search"
+                id="passenger-planner"
               >
                 <div className="passenger-section-heading compact">
                   <div>
                     <span className="passenger-section-kicker">
-                      PLAN YOUR TRIP
+                      QUICK ROUTE PLANNER
                     </span>
+
                     <h2>Where are you going?</h2>
+
+                    <p>Tell us your route to get started.</p>
                   </div>
 
                   <span className="search-decoration">↗</span>
@@ -199,6 +245,7 @@ function PassengerDashboard() {
                         setNotice("");
                       }}
                       placeholder="Enter your pickup point"
+                      required
                     />
                   </div>
 
@@ -218,26 +265,13 @@ function PassengerDashboard() {
                         setNotice("");
                       }}
                       placeholder="Where do you want to go?"
+                      required
                     />
                   </div>
 
                   <div className="passenger-form-row">
-                    <div>
-                      <label>Travel date</label>
-
-                      <input
-                        className="passenger-date-input"
-                        type="date"
-                        min={new Date().toISOString().split("T")[0]}
-                        value={travelDate}
-                        onChange={(event) =>
-                          setTravelDate(event.target.value)
-                        }
-                      />
-                    </div>
-
-                    <div>
-                      <label>Passengers</label>
+                    <div className="passenger-full-field">
+                      <label>Number of passengers</label>
 
                       <select
                         value={passengers}
@@ -254,11 +288,20 @@ function PassengerDashboard() {
                     </div>
                   </div>
 
+                  <div className="passenger-booking-note">
+                    <span>◷</span>
+
+                    <p>
+                      Booking date and time will be recorded
+                      automatically when you book your ride.
+                    </p>
+                  </div>
+
                   <button
                     className="passenger-search-button"
                     type="submit"
                   >
-                    Find matching rides <span>→</span>
+                    Explore matching rides <span>→</span>
                   </button>
 
                   {notice && (
@@ -271,9 +314,12 @@ function PassengerDashboard() {
                 <div className="passenger-section-heading compact">
                   <div>
                     <span className="passenger-section-kicker">
-                      YOUR ACTIVITY
+                      YOUR JOURNEY
                     </span>
-                    <h2>Journey preview</h2>
+
+                    <h2>Route preview</h2>
+
+                    <p>A quick look at your selected route.</p>
                   </div>
 
                   <span className="journey-icon">✦</span>
@@ -288,21 +334,25 @@ function PassengerDashboard() {
 
                   <div className="journey-points">
                     <div>
-                      <span>FROM</span>
+                      <span>YOUR PICKUP</span>
+
                       <h4>{pickup || "Pickup location"}</h4>
+
                       <p>
                         {pickup
-                          ? "Selected pickup point"
-                          : "Waiting for your selection"}
+                          ? "Starting point selected"
+                          : "Your starting point will appear here"}
                       </p>
                     </div>
 
                     <div>
-                      <span>TO</span>
+                      <span>YOUR DESTINATION</span>
+
                       <h4>{destination || "Destination"}</h4>
+
                       <p>
                         {destination
-                          ? "Selected destination"
+                          ? "Destination selected"
                           : "Your destination will appear here"}
                       </p>
                     </div>
@@ -311,25 +361,31 @@ function PassengerDashboard() {
 
                 <div className="passenger-journey-details">
                   <div>
-                    <span>TRAVEL DATE</span>
-                    <strong>{travelDate || "Not selected"}</strong>
+                    <span>PASSENGERS</span>
+
+                    <strong>
+                      {passengers} {passengers === "1" ? "Person" : "People"}
+                    </strong>
                   </div>
 
                   <div>
-                    <span>PASSENGERS</span>
+                    <span>ROUTE STATUS</span>
+
                     <strong>
-                      {passengers} {passengers === "1" ? "Person" : "People"}
+                      {showMap ? "Ready to explore" : "Not planned yet"}
                     </strong>
                   </div>
                 </div>
 
                 <div className="passenger-tip">
                   <span>✧</span>
+
                   <div>
-                    <strong>Travel smarter</strong>
+                    <strong>A better way to commute</strong>
+
                     <p>
-                      Sharing a ride can make daily commuting
-                      more convenient.
+                      Find passengers and drivers travelling along
+                      similar routes and share your journey.
                     </p>
                   </div>
                 </div>
@@ -337,21 +393,16 @@ function PassengerDashboard() {
             </section>
 
             {showMap && (
-              <section
-                className="passenger-map-section passenger-map-reveal"
-                id="passenger-map-section"
-              >
+              <section className="passenger-map-section passenger-map-reveal">
                 <div className="passenger-section-heading">
                   <div>
                     <span className="passenger-section-kicker">
-                      YOUR JOURNEY VISUALIZED
+                      YOUR ROUTE VISUALIZED
                     </span>
 
                     <h2>Explore your journey map</h2>
 
-                    <p>
-                      Pickup: {pickup} · Destination: {destination}
-                    </p>
+                    <p>{pickup} → {destination}</p>
                   </div>
 
                   <span className="passenger-map-badge">
@@ -366,10 +417,72 @@ function PassengerDashboard() {
 
                 <div className="passenger-map-footer">
                   <span>⌖ Your selected journey</span>
-                  <span>Interactive map preview</span>
+                  <span>Map preview</span>
                 </div>
               </section>
             )}
+
+            <section className="passenger-bottom-grid">
+              <div className="passenger-activity-card">
+                <div className="passenger-section-heading compact">
+                  <div>
+                    <span className="passenger-section-kicker">
+                      RIDE ACTIVITY
+                    </span>
+
+                    <h2>Stay on track.</h2>
+                  </div>
+
+                  <span className="activity-icon">◷</span>
+                </div>
+
+                <div className="passenger-empty-activity">
+                  <div className="activity-empty-icon">⌖</div>
+
+                  <div>
+                    <strong>Your ride activity will appear here.</strong>
+
+                    <p>
+                      Once you send a ride request, you can follow
+                      its status from My Ride Requests.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  className="passenger-text-button"
+                  onClick={() => handleMenuClick("My Ride Requests")}
+                >
+                  View my ride requests →
+                </button>
+              </div>
+
+              <div className="passenger-discover-card">
+                <div className="discover-card-art">
+                  <span className="discover-sparkle sparkle-one">✦</span>
+                  <span className="discover-sparkle sparkle-two">✧</span>
+                  <span className="discover-car">🚗</span>
+                </div>
+
+                <span className="passenger-section-kicker">
+                  MAKE EVERY TRIP COUNT
+                </span>
+
+                <h2>Your next shared journey is waiting.</h2>
+
+                <p>
+                  Explore rides that match your route and travel
+                  with people heading in your direction.
+                </p>
+
+                <button
+                  className="passenger-discover-button"
+                  onClick={() => handleMenuClick("Find a Ride")}
+                >
+                  Discover rides <span>→</span>
+                </button>
+              </div>
+            </section>
 
             <footer className="passenger-footer">
               <span>© 2026 ShareWay</span>
@@ -385,6 +498,7 @@ function PassengerDashboard() {
       <aside className="passenger-sidebar">
         <div className="passenger-brand">
           <div className="passenger-brand-icon">S</div>
+
           <span>
             Share<span>Way</span>
           </span>
@@ -401,7 +515,7 @@ function PassengerDashboard() {
           </div>
         </div>
 
-        <p className="passenger-menu-label">MENU</p>
+        <p className="passenger-menu-label">YOUR SPACE</p>
 
         <nav className="passenger-navigation">
           {menuItems.map((item) => (
@@ -414,7 +528,10 @@ function PassengerDashboard() {
               }
               onClick={() => handleMenuClick(item.name)}
             >
-              <span className="passenger-nav-icon">{item.icon}</span>
+              <span className="passenger-nav-icon">
+                {item.icon}
+              </span>
+
               {item.name}
 
               {item.name === "Find a Ride" && (
@@ -427,15 +544,16 @@ function PassengerDashboard() {
         <div className="passenger-sidebar-bottom">
           <div className="passenger-help-card">
             <div className="help-icon">✦</div>
-            <h4>Need a hand?</h4>
-            <p>We're here to make every journey easier.</p>
 
-            <button
-              onClick={() =>
-                setNotice("Support information will be available soon.")
-              }
-            >
-              Get help →
+            <h4>Travel made easier</h4>
+
+            <p>
+              Find a shared ride and make your everyday commute
+              more convenient.
+            </p>
+
+            <button onClick={() => handleMenuClick("Find a Ride")}>
+              Find a ride →
             </button>
           </div>
 
@@ -454,6 +572,7 @@ function PassengerDashboard() {
             <p className="passenger-breadcrumb">
               ShareWay / {activeMenu}
             </p>
+
             <h2>{activeMenu}</h2>
           </div>
 
@@ -461,13 +580,24 @@ function PassengerDashboard() {
             <button
               className="passenger-icon-button"
               aria-label="Notifications"
-              onClick={() =>
-                setNotice("You have no new notifications.")
-              }
+              onClick={() => setNotificationOpen(!notificationOpen)}
             >
               ♧
               <span></span>
             </button>
+
+            {notificationOpen && (
+              <div className="passenger-notification-panel">
+                <strong>Notifications</strong>
+
+                <p>
+                  Ride request updates and journey notifications
+                  will appear here.
+                </p>
+
+                <span>No new notifications</span>
+              </div>
+            )}
 
             <div className="passenger-top-profile">
               <div className="passenger-avatar small">
@@ -476,7 +606,7 @@ function PassengerDashboard() {
 
               <div>
                 <strong>{userName}</strong>
-                <p>My account</p>
+                <p>Passenger account</p>
               </div>
             </div>
           </div>
