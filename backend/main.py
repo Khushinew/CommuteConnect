@@ -8,12 +8,8 @@ from database import connect_database, client, database
 
 from routes.login import router as login_router
 from routes.registration import router as registration_router
-
 from routes.passenger_requests import router as passenger_router
 from routes.driver_journey import router as driver_router
-
-from routes.login import router as login_router
-from routes.registration import router as registration_router
 from routes.matches import router as matches_router
 
 
@@ -32,6 +28,7 @@ app = FastAPI(
 )
 
 
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -44,14 +41,11 @@ app.add_middleware(
 )
 
 
-# Registration and Login APIs
+# Register API Routers
 app.include_router(registration_router)
 app.include_router(login_router)
-
-# Passenger and Driver APIs
 app.include_router(passenger_router)
 app.include_router(driver_router)
-
 app.include_router(matches_router)
 
 
@@ -79,7 +73,8 @@ def database_health():
             "database": database.name
         }
 
-    except Exception:
+    except Exception as e:
         return {
-            "status": "disconnected"
+            "status": "disconnected",
+            "error": str(e)
         }
