@@ -114,6 +114,11 @@ function ShareWayMap({
   onLocationSelect,
   requests,
   onAcceptRequest,
+  driverLocation,
+  pickupLocation,
+  destinationLocation,
+  selectedVehicle,
+  selectedVehiclePosition
 }) {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -123,6 +128,11 @@ function ShareWayMap({
   const mapShellRef = useRef(null);
 
   const isDriver = role === "driver";
+  const isTracking = role === "tracking";
+
+  const mapCenter = isTracking
+    ? driverLocation || pickupLocation || center
+    : center;
 
   const activeRequests = useMemo(() => {
     const sourceRequests =
@@ -195,7 +205,12 @@ function ShareWayMap({
     >
       <div className="map-top-label">
         <span className="map-live-dot"></span>
-        {isDriver ? "DRIVER MAP" : "EXPLORE NEARBY RIDES"}
+
+        {isTracking
+          ? "DRIVER TRACKING"
+          : isDriver
+            ? "DRIVER MAP"
+            : "EXPLORE NEARBY RIDES"}
       </div>
 
       <button
@@ -217,7 +232,7 @@ function ShareWayMap({
       )}
 
       <MapContainer
-        center={center}
+        center={mapCenter}
         zoom={14}
         scrollWheelZoom={true}
         className="shareway-map"
@@ -234,17 +249,81 @@ function ShareWayMap({
           fullscreen={fullscreen}
         />
 
-        {role === "passenger" && (
+        {isTracking && (
           <>
-            {demoDrivers.map((driver, index) => (
+            {driverLocation && (
               <Marker
-                key={index}
-                position={driver.position}
+                position={driverLocation}
                 icon={driverIcon}
               >
-                <Popup>{driver.name} · Demo location</Popup>
+                <Popup>Driver's current location</Popup>
               </Marker>
-            ))}
+            )}
+
+            {pickupLocation && (
+              <Marker
+                position={pickupLocation}
+                icon={passengerIcon}
+              >
+                <Popup>Passenger pickup location</Popup>
+              </Marker>
+            )}
+
+            {destinationLocation && (
+              <Marker
+                position={destinationLocation}
+                icon={destinationIcon}
+              >
+                <Popup>Passenger destination</Popup>
+              </Marker>
+            )}
+
+            {driverLocation && pickupLocation && (
+              <Polyline
+                positions={[
+                  driverLocation,
+                  pickupLocation,
+                ]}
+                pathOptions={{
+                  color: "#16845b",
+                  weight: 5,
+                  opacity: 0.8,
+                }}
+              />
+            )}
+          </>
+        )}
+
+        {!isTracking && !isDriver && (
+          <>
+            {selectedVehicle ? (
+              selectedVehiclePosition && (
+                <Marker
+                  position={selectedVehiclePosition}
+                  icon={driverIcon}
+                >
+                  <Popup>
+                    <strong>{selectedVehicle.name}</strong>
+                    <br />
+                    Driver: {selectedVehicle.driver}
+                    <br />
+                    <strong>Selected ride</strong>
+                  </Popup>
+                </Marker>
+              )
+            ) : (
+              demoDrivers.map((driver, index) => (
+                <Marker
+                  key={index}
+                  position={driver.position}
+                  icon={driverIcon}
+                >
+                  <Popup>
+                    {driver.name} · Demo location
+                  </Popup>
+                </Marker>
+              ))
+            )}
 
             <Marker
               position={[22.3072, 73.1812]}
@@ -322,9 +401,7 @@ function ShareWayMap({
                         👥 {request.seats ?? request.passengers ?? 1} passenger(s)
                       </span>
 
-                      <strong>
-                        ₹{request.fare ?? 0}
-                      </strong>
+                      <strong>₹{request.fare ?? 0}</strong>
                     </div>
 
                     <button
@@ -344,7 +421,7 @@ function ShareWayMap({
           </>
         )}
 
-        {selectedLocation && (
+        {selectedLocation && !isTracking && (
           <Marker
             position={selectedLocation}
             icon={destinationIcon}
@@ -355,9 +432,11 @@ function ShareWayMap({
       </MapContainer>
 
       <div className="map-instruction">
-        {isDriver
-          ? "Zoom in and select a passenger marker to view the ride request"
-          : "Click anywhere on the map to select a location"}
+        {isTracking
+          ? "Track the driver's position and passenger pickup location"
+          : isDriver
+            ? "Zoom in and select a passenger marker to view the ride request"
+            : "Click anywhere on the map to select a location"}
       </div>
     </div>
   );
