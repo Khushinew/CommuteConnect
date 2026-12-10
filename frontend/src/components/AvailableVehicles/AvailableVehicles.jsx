@@ -12,14 +12,25 @@ import "./AvailableVehicles.css";
 function AvailableVehicles({
   onSelectVehicle,
   onViewAll,
-  selectedVehicleId
+  selectedVehicleId,
+  passengers = 1
 }) {
-  const visibleVehicles = selectedVehicleId
-    ? vehicles.filter(
+  const eligibleVehicles = vehicles.filter(
+    (vehicle) =>
+      Number(vehicle.availableSeats) >= Number(passengers)
+  );
+
+  const selectedVehicleIsEligible = eligibleVehicles.some(
+    (vehicle) =>
+      String(vehicle.id) === String(selectedVehicleId)
+  );
+
+  const visibleVehicles = selectedVehicleIsEligible
+    ? eligibleVehicles.filter(
         (vehicle) =>
           String(vehicle.id) === String(selectedVehicleId)
       )
-    : vehicles;
+    : eligibleVehicles;
 
   return (
     <div className="available-vehicles">
@@ -86,7 +97,15 @@ function AvailableVehicles({
         })}
 
         {visibleVehicles.length === 0 && (
-          <p>No available rides found.</p>
+          <div className="av-no-rides">
+            <p>
+              No vehicles available for {passengers}{" "}
+              {Number(passengers) === 1 ? "passenger" : "passengers"}.
+            </p>
+            <span>
+              Try another passenger count or check again later.
+            </span>
+          </div>
         )}
       </div>
 

@@ -1355,3 +1355,135 @@ body,
     width: 245px;
   }
 }
+
+.settings-security-card {
+  margin-top: 22px;
+}
+
+.settings-security-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 25px;
+}
+
+.settings-security-icon {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: #edf5eb;
+  color: #386b42;
+}
+
+.settings-security-heading h2 {
+  margin: 0 0 6px;
+  color: #2e4433;
+  font-size: 19px;
+}
+
+.settings-security-heading p {
+  margin: 0;
+  color: #849186;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 520px;
+}
+
+.settings-password-field label {
+  display: block;
+  margin-bottom: 8px;
+  color: #405744;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.settings-password-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid #dfe8dc;
+  border-radius: 11px;
+  background: #fbfcfa;
+  overflow: hidden;
+}
+
+.settings-password-input:focus-within {
+  border-color: #78a17a;
+}
+
+.settings-password-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 14px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #304434;
+  font-size: 13px;
+}
+
+.settings-password-input button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 13px;
+  border: none;
+  background: transparent;
+  color: #829184;
+  cursor: pointer;
+}
+
+.settings-password-hint {
+  margin: -5px 0 0;
+  color: #89958a;
+  font-size: 11px;
+}
+
+.settings-password-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  align-self: flex-start;
+}
+
+.settings-password-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.settings-password-message {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.settings-password-message.success {
+  color: #287342;
+  background: #eaf5eb;
+}
+
+.settings-password-message.error {
+  color: #b33e3e;
+  background: #fff0ef;
+}
+
+@media (max-width: 600px) {
+  .settings-security-heading {
+    align-items: flex-start;
+  }
+
+  .settings-password-button {
+    width: 100%;
+  }
+}
