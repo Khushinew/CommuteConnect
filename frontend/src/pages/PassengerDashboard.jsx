@@ -4,6 +4,11 @@ import { useNavigate, useLocation } from "react-router-dom";
 import ShareWayMap from "../components/ShareWayMap";
 import "./PassengerDashboard.css";
 
+const [pickupCoordinates, setPickupCoordinates] = useState(null);
+const [destinationCoordinates, setDestinationCoordinates] = useState(null);
+
+const [activeLocation, setActiveLocation] = useState("pickup");
+
 function PassengerDashboard() {
   const navigate = useNavigate();
   const location = useLocation();

@@ -12,8 +12,7 @@ from routes.registration import router as registration_router
 from routes.passenger_requests import router as passenger_router
 from routes.driver_journey import router as driver_router
 
-from routes.login import router as login_router
-from routes.registration import router as registration_router
+
 from routes.matches import router as matches_router
 
 
