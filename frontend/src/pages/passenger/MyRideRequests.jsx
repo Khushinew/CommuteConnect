@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Clock,
   CheckCircle2,
@@ -16,21 +16,93 @@ import {
 } from "lucide-react";
 
 import ShareWayMap from "../../components/ShareWayMap";
-import { getRideRequests } from "./rideStorage";
+import { getActivePassengerRequest } from "../../services/passengerApi";
 
 import "./PassengerPages.css";
 
-function MyRideRequests() {
-  const [selectedRequest] = useState(() => {
-    const requests = getRideRequests();
+function formatBackendRequest(request) {
+  if (!request) return null;
 
-    if (!requests.length) return null;
+  const vehicle = request.selected_vehicle;
 
-    return requests[requests.length - 1];
-  });
+  return {
+    ...request,
+    from: request.pickup,
+    to: request.destination,
+    passengers: request.passenger_count,
+    requestedAt: request.requested_at
+      ? new Date(request.requested_at).toLocaleString()
+      : "Not available",
+    status:
+      request.status?.toLowerCase() === "accepted"
+        ? "Accepted"
+        : "Pending",
+    selectedVehicle: vehicle
+      ? {
+          id: vehicle.id,
+          name: vehicle.name,
+          driver: vehicle.driver,
+          fare: vehicle.fare,
+          arrival: vehicle.arrival,
+          availableSeats: vehicle.available_seats
+        }
+      : null,
+    driver: request.driver || null
+  };
+}
+
+function MyRideRequests({ user }) {
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadRequest = async () => {
+      if (!user?.shareway_id) {
+        setError(
+          "Passenger account information is missing. Please log in again."
+        );
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError("");
+
+        const request = await getActivePassengerRequest(
+          user.shareway_id
+        );
+
+        if (!isMounted) return;
+
+        setSelectedRequest(formatBackendRequest(request));
+      } catch (err) {
+        if (isMounted) {
+          setError(
+            err.message || "Unable to load your ride request."
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadRequest();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.shareway_id]);
 
   const driver = selectedRequest?.driver;
-  const isAccepted = selectedRequest?.status === "Accepted";
+
+  const isAccepted =
+    selectedRequest?.status?.toLowerCase() === "accepted";
 
   return (
     <div className="passenger-page-content ride-requests-page">
@@ -47,13 +119,35 @@ function MyRideRequests() {
         </p>
       </div>
 
-      {!selectedRequest ? (
+      {loading ? (
+        <div className="rr-empty">
+          <div className="rr-empty-icon">
+            <Clock size={38} />
+          </div>
+
+          <h3>Loading your ride request...</h3>
+
+          <p>
+            Please wait while we retrieve your request.
+          </p>
+        </div>
+      ) : error ? (
         <div className="rr-empty">
           <div className="rr-empty-icon">
             <CarFront size={38} />
           </div>
 
-          <h3>No ride request found</h3>
+          <h3>Unable to load your request</h3>
+
+          <p>{error}</p>
+        </div>
+      ) : !selectedRequest ? (
+        <div className="rr-empty">
+          <div className="rr-empty-icon">
+            <CarFront size={38} />
+          </div>
+
+          <h3>No active ride request found</h3>
 
           <p>
             Go to Find Ride and select a vehicle to create your ride request.
@@ -82,7 +176,7 @@ function MyRideRequests() {
                 <Clock size={15} />
               )}
 
-              {selectedRequest.status || "Pending"}
+              {selectedRequest.status}
             </span>
           </div>
 
@@ -143,12 +237,13 @@ function MyRideRequests() {
                     </h3>
 
                     <p>
-                      {selectedRequest.selectedVehicle.driver}
+                      {selectedRequest.selectedVehicle.driver ||
+                        "Driver not assigned"}
                     </p>
                   </div>
 
                   <strong>
-                    ₹{selectedRequest.selectedVehicle.fare}
+                    ₹{selectedRequest.selectedVehicle.fare ?? "--"}
                   </strong>
 
                 </div>
@@ -158,13 +253,14 @@ function MyRideRequests() {
                   <span>
                     <Users size={14} />
 
-                    {selectedRequest.selectedVehicle.availableSeats} seats available
+                    {selectedRequest.selectedVehicle.availableSeats ?? "--"} seats available
                   </span>
 
                   <span>
                     <Clock size={14} />
 
-                    {selectedRequest.selectedVehicle.arrival} away
+                    {selectedRequest.selectedVehicle.arrival ||
+                      "Arrival unavailable"} away
                   </span>
 
                 </div>
@@ -205,7 +301,7 @@ function MyRideRequests() {
                     </h3>
 
                     <p>
-                      Your ride request has been sent. Driver details
+                      Your ride request has been saved. Driver details
                       will appear here once a driver accepts your request.
                     </p>
                   </div>
@@ -289,23 +385,17 @@ function MyRideRequests() {
                     <div className="rr-capacity-grid">
 
                       <div>
-                        <strong>
-                          {driver.capacity ?? "--"}
-                        </strong>
+                        <strong>{driver.capacity ?? "--"}</strong>
                         <span>Total capacity</span>
                       </div>
 
                       <div>
-                        <strong>
-                          {driver.occupiedSeats ?? "--"}
-                        </strong>
+                        <strong>{driver.occupiedSeats ?? "--"}</strong>
                         <span>Occupied seats</span>
                       </div>
 
                       <div>
-                        <strong>
-                          {driver.availableSeats ?? "--"}
-                        </strong>
+                        <strong>{driver.availableSeats ?? "--"}</strong>
                         <span>Available seats</span>
                       </div>
 

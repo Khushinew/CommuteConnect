@@ -418,3 +418,10 @@
     font-size: 12px;
   }
 }
+.av-card-bottom button.av-selected-button {
+  background: #eaf5ee;
+  color: #176b4b;
+  border: 1px solid #cce5d5;
+  cursor: default;
+  opacity: 1;
+}

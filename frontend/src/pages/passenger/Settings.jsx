@@ -1,13 +1,15 @@
 
 import { useEffect, useState } from "react";
 import {
-  UserRound,
   LockKeyhole,
   Eye,
   EyeOff,
   ShieldCheck
 } from "lucide-react";
+
 import "./PassengerPages.css";
+
+const API_URL = "http://127.0.0.1:8000/api";
 
 function Settings({ user = {}, onProfileUpdate }) {
   const [fullName, setFullName] = useState("");
@@ -15,8 +17,10 @@ function Settings({ user = {}, onProfileUpdate }) {
   const [phone, setPhone] = useState("");
 
   const [notifications, setNotifications] = useState(true);
+
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
+  const [profileLoading, setProfileLoading] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -30,19 +34,6 @@ function Settings({ user = {}, onProfileUpdate }) {
   const [passwordMessageType, setPasswordMessageType] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
 
-  const getPhoneNumber = (userData = {}) => {
-    const phoneValue =
-      userData.mobile ??
-      userData.phone ??
-      userData.phone_number ??
-      userData.mobile_number ??
-      userData.phoneNumber ??
-      userData.mobileNumber ??
-      "";
-
-    return String(phoneValue).trim();
-  };
-
   useEffect(() => {
     setFullName(
       user.full_name ||
@@ -52,25 +43,83 @@ function Settings({ user = {}, onProfileUpdate }) {
     );
 
     setEmail(user.email || "");
-    setPhone(getPhoneNumber(user));
+
+    setPhone(
+      String(
+        user.mobile ??
+        user.phone ??
+        user.phone_number ??
+        user.mobile_number ??
+        ""
+      ).trim()
+    );
   }, [user]);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
 
-    const updatedProfile = {
-      ...user,
-      full_name: fullName.trim(),
-      email: email.trim(),
-      mobile: phone.trim(),
-    };
+    setMessage("");
+    setMessageType("");
 
-    if (onProfileUpdate) {
-      onProfileUpdate(updatedProfile);
+    if (!user.shareway_id) {
+      setMessage("Unable to identify your account. Please log in again.");
+      setMessageType("error");
+      return;
     }
 
-    setMessage("Your profile changes have been saved.");
-    setMessageType("success");
+    if (fullName.trim().length < 2) {
+      setMessage("Please enter a valid full name.");
+      setMessageType("error");
+      return;
+    }
+
+    if (!phone.trim()) {
+      setMessage("Please enter your mobile number.");
+      setMessageType("error");
+      return;
+    }
+
+    try {
+      setProfileLoading(true);
+
+      const response = await fetch(
+        `${API_URL}/profile/${encodeURIComponent(user.shareway_id)}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            full_name: fullName.trim(),
+            mobile: phone.trim()
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to update your profile.");
+      }
+
+      if (onProfileUpdate) {
+        onProfileUpdate(data.user);
+      }
+
+      setFullName(data.user.full_name || "");
+      setPhone(data.user.mobile || "");
+
+      setMessage("Your profile has been updated successfully.");
+      setMessageType("success");
+
+    } catch (error) {
+      setMessage(
+        error.message || "Something went wrong. Please try again."
+      );
+      setMessageType("error");
+    } finally {
+      setProfileLoading(false);
+    }
   };
 
   const handlePasswordChange = async (e) => {
@@ -92,7 +141,9 @@ function Settings({ user = {}, onProfileUpdate }) {
     }
 
     if (currentPassword === newPassword) {
-      setPasswordMessage("Your new password must be different from your current password.");
+      setPasswordMessage(
+        "Your new password must be different from your current password."
+      );
       setPasswordMessageType("error");
       return;
     }
@@ -113,7 +164,7 @@ function Settings({ user = {}, onProfileUpdate }) {
       setPasswordLoading(true);
 
       const response = await fetch(
-        `http://127.0.0.1:8000/api/profile/${encodeURIComponent(user.shareway_id)}/change-password`,
+        `${API_URL}/profile/${encodeURIComponent(user.shareway_id)}/change-password`,
         {
           method: "PUT",
           headers: {
@@ -155,7 +206,8 @@ function Settings({ user = {}, onProfileUpdate }) {
     setValue,
     visible,
     setVisible,
-    placeholder
+    placeholder,
+    autoComplete
   ) => (
     <div className="settings-password-field">
       <label>{label}</label>
@@ -169,7 +221,7 @@ function Settings({ user = {}, onProfileUpdate }) {
             setPasswordMessage("");
           }}
           placeholder={placeholder}
-          autoComplete="new-password"
+          autoComplete={autoComplete}
           required
         />
 
@@ -236,12 +288,8 @@ function Settings({ user = {}, onProfileUpdate }) {
               <input
                 type="email"
                 value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setMessage("");
-                }}
-                placeholder="Enter email address"
-                required
+                readOnly
+                disabled
               />
             </div>
 
@@ -264,12 +312,13 @@ function Settings({ user = {}, onProfileUpdate }) {
           <button
             className="passenger-page-button"
             type="submit"
+            disabled={profileLoading}
           >
-            Save changes →
+            {profileLoading ? "Saving..." : "Save changes →"}
           </button>
 
           {message && (
-            <p className="passenger-page-success">
+            <p className={`settings-password-message ${messageType}`}>
               {message}
             </p>
           )}
@@ -305,11 +354,16 @@ function Settings({ user = {}, onProfileUpdate }) {
 
           <div>
             <h2>Change password</h2>
-            <p>Keep your ShareWay account secure by updating your password.</p>
+            <p>
+              Keep your ShareWay account secure by updating your password.
+            </p>
           </div>
         </div>
 
-        <form onSubmit={handlePasswordChange} className="settings-password-form">
+        <form
+          onSubmit={handlePasswordChange}
+          className="settings-password-form"
+        >
 
           {passwordField(
             "Current password",
@@ -317,7 +371,8 @@ function Settings({ user = {}, onProfileUpdate }) {
             setCurrentPassword,
             showCurrentPassword,
             setShowCurrentPassword,
-            "Enter your current password"
+            "Enter your current password",
+            "current-password"
           )}
 
           {passwordField(
@@ -326,7 +381,8 @@ function Settings({ user = {}, onProfileUpdate }) {
             setNewPassword,
             showNewPassword,
             setShowNewPassword,
-            "Enter your new password"
+            "Enter your new password",
+            "new-password"
           )}
 
           {passwordField(
@@ -335,7 +391,8 @@ function Settings({ user = {}, onProfileUpdate }) {
             setConfirmPassword,
             showConfirmPassword,
             setShowConfirmPassword,
-            "Re-enter your new password"
+            "Re-enter your new password",
+            "new-password"
           )}
 
           <p className="settings-password-hint">

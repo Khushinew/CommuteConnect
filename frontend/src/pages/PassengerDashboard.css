@@ -1487,3 +1487,112 @@ body,
     width: 100%;
   }
 }
+
+.location-autocomplete {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.location-autocomplete > input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.location-suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  max-height: 320px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #dce9df;
+  border-radius: 17px;
+  box-shadow: 0 15px 35px rgba(25, 75, 51, 0.13);
+  padding: 10px;
+}
+
+.location-suggestions .pickup-suggestions-heading {
+  padding: 10px 12px;
+  color: #82958a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.location-suggestions .pickup-suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.location-suggestions .pickup-suggestion-item:hover {
+  background: #eff7f1;
+}
+
+.location-suggestions .pickup-suggestion-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #e8f4ec;
+  color: #19734f;
+}
+
+.location-suggestions .pickup-suggestion-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.location-suggestions .pickup-suggestion-details strong {
+  color: #254b38;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.location-suggestions .pickup-suggestion-details small {
+  color: #84958b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.location-search-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 12px;
+  color: #71867a;
+  font-size: 13px;
+}
+
+.location-loader {
+  animation: locationSpin 1s linear infinite;
+}
+
+@keyframes locationSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.location-suggestions .pickup-no-suggestions {
+  padding: 10px 12px;
+  margin: 0;
+  color: #82958a;
+  font-size: 13px;
+  line-height: 1.6;
+}
