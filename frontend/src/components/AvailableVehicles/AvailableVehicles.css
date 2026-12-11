@@ -1,0 +1,427 @@
+
+.available-vehicles {
+  position: absolute;
+  z-index: 1000;
+  left: 20px;
+  bottom: 20px;
+  width: 380px;
+  max-width: calc(100% - 40px);
+  max-height: 75%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e5ece7;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(24, 59, 46, 0.16);
+}
+
+.av-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 10px;
+}
+
+.av-heading > div > span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #16845b;
+}
+
+.av-heading h3 {
+  font-size: 22px;
+  color: #183b2e;
+  margin-top: 7px;
+}
+
+.av-arrow-button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e1eae4;
+  border-radius: 12px;
+  background: white;
+  color: #176b4b;
+  cursor: pointer;
+}
+
+.av-arrow-button:hover {
+  background: #edf7f0;
+}
+
+.av-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 3px;
+}
+
+.av-card {
+  flex-shrink: 0;
+  padding: 14px;
+  border: 1px solid #e0eae3;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.av-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.av-vehicle-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eaf5ee;
+  color: #176b4b;
+  border-radius: 13px;
+}
+
+.av-vehicle-name {
+  flex: 1;
+}
+
+.av-vehicle-name h4 {
+  font-size: 14px;
+  color: #183b2e;
+  margin-bottom: 5px;
+}
+
+.av-vehicle-name span {
+  font-size: 12px;
+  color: #87968e;
+}
+
+.av-details {
+  display: flex;
+  gap: 17px;
+  margin: 13px 0;
+}
+
+.av-details div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #718078;
+}
+
+.av-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #edf1ee;
+  padding-top: 12px;
+}
+
+.av-card-bottom strong {
+  font-size: 21px;
+  color: #183b2e;
+}
+
+.av-card-bottom button {
+  border: none;
+  background: #176b4b;
+  color: white;
+  border-radius: 9px;
+  padding: 10px 19px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.av-card-bottom button:hover {
+  background: #12543b;
+}
+
+.av-view-all {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: none;
+  border-radius: 11px;
+  background: #edf7f0;
+  color: #176b4b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.av-view-all:hover {
+  background: #dff0e5;
+}
+
+.av-note {
+  flex-shrink: 0;
+  margin-top: 12px;
+  font-size: 11px;
+  color: #87968e;
+}
+
+@media (max-width: 700px) {
+  .available-vehicles {
+    left: 10px;
+    bottom: 10px;
+    width: 320px;
+    max-width: calc(100% - 20px);
+    max-height: 65%;
+    padding: 14px;
+  }
+
+  .av-heading h3 {
+    font-size: 18px;
+  }
+}
+
+.available-vehicles {
+  position: absolute;
+  z-index: 1000;
+  left: 20px;
+  bottom: 20px;
+  width: 380px;
+  max-width: calc(100% - 40px);
+  max-height: 75%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e5ece7;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(24, 59, 46, 0.16);
+}
+
+.av-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 10px;
+}
+
+.av-heading > div > span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #16845b;
+}
+
+.av-heading h3 {
+  font-size: 22px;
+  color: #183b2e;
+  margin-top: 7px;
+}
+
+.av-arrow-button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e1eae4;
+  border-radius: 12px;
+  background: white;
+  color: #176b4b;
+  cursor: pointer;
+}
+
+.av-arrow-button:hover {
+  background: #edf7f0;
+}
+
+.av-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 3px;
+}
+
+.av-card {
+  flex-shrink: 0;
+  padding: 14px;
+  border: 1px solid #e0eae3;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.av-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.av-vehicle-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eaf5ee;
+  color: #176b4b;
+  border-radius: 13px;
+}
+
+.av-vehicle-name {
+  flex: 1;
+}
+
+.av-vehicle-name h4 {
+  font-size: 14px;
+  color: #183b2e;
+  margin-bottom: 5px;
+}
+
+.av-vehicle-name span {
+  font-size: 12px;
+  color: #87968e;
+}
+
+.av-details {
+  display: flex;
+  gap: 17px;
+  margin: 13px 0;
+}
+
+.av-details div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #718078;
+}
+
+.av-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #edf1ee;
+  padding-top: 12px;
+}
+
+.av-card-bottom strong {
+  font-size: 21px;
+  color: #183b2e;
+}
+
+.av-card-bottom button {
+  border: none;
+  background: #176b4b;
+  color: white;
+  border-radius: 9px;
+  padding: 10px 19px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.av-card-bottom button:hover {
+  background: #12543b;
+}
+
+.av-view-all {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: none;
+  border-radius: 11px;
+  background: #edf7f0;
+  color: #176b4b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.av-view-all:hover {
+  background: #dff0e5;
+}
+
+.av-note {
+  flex-shrink: 0;
+  margin-top: 12px;
+  font-size: 11px;
+  color: #87968e;
+}
+
+@media (max-width: 700px) {
+  .available-vehicles {
+    left: 10px;
+    bottom: 10px;
+    width: 320px;
+    max-width: calc(100% - 20px);
+    max-height: 65%;
+    padding: 14px;
+  }
+
+  .av-heading h3 {
+    font-size: 18px;
+  }
+}
+
+/* NO AVAILABLE VEHICLES */
+
+.av-no-rides {
+  width: 100%;
+  padding: 18px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: "DM Sans", sans-serif;
+}
+
+.av-no-rides p {
+  margin: 0;
+  color: #344f43;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.av-no-rides span {
+  color: #87968e;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .av-no-rides p {
+    font-size: 14px;
+  }
+
+  .av-no-rides span {
+    font-size: 12px;
+  }
+}
+.av-card-bottom button.av-selected-button {
+  background: #eaf5ee;
+  color: #176b4b;
+  border: 1px solid #cce5d5;
+  cursor: default;
+  opacity: 1;
+}

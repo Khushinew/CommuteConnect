@@ -21,11 +21,10 @@ def login_user(data: LoginRequest):
 
     email = str(data.email).strip().lower()
 
+    # Find user in MongoDB
     user = users_collection.find_one({
         "email": email
     })
-
-    print("USER FOUND:", bool(user))
 
     if not user:
         raise HTTPException(
@@ -33,9 +32,8 @@ def login_user(data: LoginRequest):
             detail="Invalid email or password"
         )
 
+    # Get stored password
     stored_password = user.get("password_hash")
-
-    print("HASH TYPE:", type(stored_password).__name__)
 
     if not stored_password:
         raise HTTPException(
@@ -43,6 +41,7 @@ def login_user(data: LoginRequest):
             detail="Password information is missing"
         )
 
+    # Verify password
     password_valid = bcrypt.checkpw(
         data.password.encode("utf-8"),
         stored_password.encode("utf-8")
@@ -50,22 +49,22 @@ def login_user(data: LoginRequest):
         else stored_password
     )
 
-    print("PASSWORD MATCH:", password_valid)
-
     if not password_valid:
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password"
         )
 
+    # Return registered user information
     return {
-        "success": True,
-        "message": "Login successful",
-        "user": {
-            "shareway_id": user.get("shareway_id"),
-            "full_name": user.get("full_name"),
-            "email": user.get("email"),
-            "role": user.get("role")
-        }
+    "success": True,
+    "message": "Login successful",
+    "user": {
+        "shareway_id": user.get("shareway_id"),
+        "full_name": user.get("full_name"),
+        "email": user.get("email"),
+        "mobile": user.get("mobile"),  # Add this
+        "role": user.get("role")
     }
-
+}
+    

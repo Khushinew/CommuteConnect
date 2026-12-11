@@ -1,41 +1,85 @@
 
-.driver-dashboard {
+/* =========================================
+   SHAREWAY - DRIVER DASHBOARD
+   Complete stylesheet
+   Theme: Warm brown, orange and cream
+========================================= */
+
+:root {
   --d-orange: #dc873c;
+  --d-orange-dark: #a96636;
+  --d-orange-light: #fff0df;
   --d-dark: #38291f;
-  --d-muted: #93877d;
-  display: flex;
-  min-height: 100vh;
-  background: #faf8f5;
-  color: var(--d-dark);
-  font-family: "DM Sans", sans-serif;
+  --d-text: #493b30;
+  --d-muted: #97887b;
+  --d-border: #f0e6dc;
+  --d-bg: #faf8f5;
+  --d-white: #ffffff;
+  --d-green: #398052;
+  --d-shadow: 0 8px 25px rgba(56, 41, 31, 0.06);
 }
 
+/* =========================================
+   GLOBAL
+========================================= */
+
+.driver-dashboard,
 .driver-dashboard * {
   box-sizing: border-box;
 }
 
+.driver-dashboard {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--d-bg);
+  color: var(--d-text);
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+.driver-dashboard button,
+.driver-dashboard input,
+.driver-dashboard select {
+  font-family: inherit;
+}
+
+.driver-dashboard button {
+  cursor: pointer;
+}
+
+/* =========================================
+   SIDEBAR
+========================================= */
+
 .driver-sidebar {
-  width: 250px;
-  min-width: 250px;
-  padding: 28px 19px 20px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
-  background: white;
-  border-right: 1px solid #f0ece6;
+  width: 255px;
+  height: 100vh;
+  padding: 28px 19px 20px;
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid var(--d-border);
 }
 
 .driver-brand {
   display: flex;
   align-items: center;
   gap: 11px;
-  color: #4b3525;
-  font-size: 23px;
+  padding: 0 8px;
+  margin-bottom: 36px;
+  color: var(--d-dark);
+  font-size: 22px;
   font-weight: 900;
   letter-spacing: -1px;
 }
 
 .driver-brand > span > span {
-  color: #dc873c;
+  color: var(--d-orange);
 }
 
 .driver-brand-icon {
@@ -43,151 +87,178 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 13px;
+  border-radius: 12px;
+  background: var(--d-orange);
   color: white;
-  background: linear-gradient(140deg, #edaa63, #c56c2c);
-  box-shadow: 0 6px 14px #dc873c33;
+  font-size: 21px;
+  font-weight: 900;
+  box-shadow: 0 5px 12px #dc873c35;
 }
 
 .driver-profile {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 38px 0 34px;
-  padding: 14px 11px;
-  border-radius: 15px;
-  background: #fbf4eb;
+  padding: 15px 12px;
+  margin-bottom: 30px;
+  border: 1px solid var(--d-border);
+  border-radius: 14px;
+  background: #fffdfa;
 }
 
 .driver-avatar {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   width: 42px;
   height: 42px;
-  flex-shrink: 0;
-  border-radius: 14px;
-  background: #f8e4ce;
-  color: #b86b2b;
+  border-radius: 13px;
+  background: #f8e3ce;
+  color: var(--d-orange-dark);
   font-size: 17px;
   font-weight: 900;
 }
 
 .driver-profile h3 {
-  margin: 0;
-  font-size: 13px;
+  margin: 0 0 5px;
+  color: var(--d-dark);
+  font-size: 12px;
   font-weight: 800;
 }
 
 .driver-profile p {
-  margin: 4px 0 0;
-  color: #a19487;
-  font-size: 11px;
+  margin: 0;
+  color: var(--d-muted);
+  font-size: 10px;
 }
 
 .driver-menu-label {
-  margin: 0 0 12px 12px;
-  color: #b0a59b;
-  font-size: 10px;
+  padding: 0 11px;
+  margin: 0 0 12px;
+  color: #b4a69a;
+  font-size: 9px;
   font-weight: 900;
   letter-spacing: 1.5px;
 }
 
 .driver-navigation {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 7px;
 }
 
 .driver-nav-item {
-  width: 100%;
   display: flex;
   align-items: center;
   gap: 13px;
-  padding: 13px 12px;
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 13px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 11px;
   background: transparent;
-  color: #8e8176;
+  color: #827366;
   text-align: left;
-  font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  cursor: pointer;
-  transition: .25s;
+  transition: background .2s ease, color .2s ease;
 }
 
-.driver-nav-item:hover,
+.driver-nav-item:hover {
+  background: #fff5eb;
+  color: var(--d-orange-dark);
+}
+
 .driver-nav-item.active {
-  background: #fff1e2;
-  color: #bf702d;
-  transform: translateX(3px);
+  background: #fff0df;
+  color: var(--d-orange-dark);
+  font-weight: 900;
 }
 
 .driver-nav-icon {
-  width: 22px;
-  text-align: center;
+  display: grid;
+  place-items: center;
+  width: 23px;
   font-size: 19px;
 }
 
 .driver-sidebar-bottom {
   margin-top: auto;
+  padding-top: 25px;
 }
 
 .driver-support-card {
-  padding: 18px;
-  border-radius: 17px;
-  background: linear-gradient(145deg, #fff5e9, #fcebd8);
+  padding: 17px;
+  margin-bottom: 17px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff2e4, #fffaf4);
 }
 
 .driver-support-card > span {
-  color: #d78a45;
-  font-size: 22px;
+  color: var(--d-orange);
+  font-size: 19px;
 }
 
 .driver-support-card h4 {
-  margin: 10px 0 5px;
-  font-size: 13px;
+  margin: 9px 0 6px;
+  color: var(--d-dark);
+  font-size: 11px;
 }
 
 .driver-support-card p {
-  color: #9c8d7d;
-  font-size: 11px;
-  line-height: 1.6;
+  margin: 0;
+  color: var(--d-muted);
+  font-size: 9px;
+  line-height: 1.7;
 }
 
 .driver-logout {
   width: 100%;
-  margin-top: 20px;
   padding: 12px;
-  border: 0;
-  background: transparent;
-  color: #a27e6f;
+  border: 1px solid var(--d-border);
+  border-radius: 10px;
+  background: white;
+  color: #9a6240;
   text-align: left;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  transition: .2s;
 }
+
+.driver-logout:hover {
+  background: #fff3e9;
+}
+
+/* =========================================
+   MAIN CONTENT AND TOPBAR
+========================================= */
 
 .driver-main {
   min-width: 0;
-  flex: 1;
-  padding: 26px 34px 20px;
+  width: calc(100% - 255px);
+  min-height: 100vh;
+  margin-left: 255px;
+  padding: 0 32px;
 }
 
 .driver-topbar {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  margin-bottom: 25px;
+  align-items: center;
+  min-height: 100px;
+  gap: 20px;
+  border-bottom: 1px solid var(--d-border);
 }
 
 .driver-breadcrumb {
-  margin: 0 0 6px;
-  color: #aa9e93;
-  font-size: 11px;
+  margin: 0 0 7px;
+  color: #aa9b8e;
+  font-size: 10px;
 }
 
 .driver-topbar h2 {
   margin: 0;
+  color: var(--d-dark);
   font-size: 21px;
   font-weight: 900;
 }
@@ -195,225 +266,264 @@
 .driver-top-actions {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 14px;
 }
 
 .driver-status-pill {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
-  border: 1px solid #eee9e2;
+  padding: 10px 13px;
+  border: 1px solid var(--d-border);
   border-radius: 30px;
   background: white;
-  color: #81756b;
+  color: #76685c;
   font-size: 10px;
   font-weight: 800;
 }
 
 .status-dot {
+  display: inline-block;
+  flex-shrink: 0;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #c1b8af;
+  background: #b8aaa0;
 }
 
 .status-dot.online {
-  background: #24a76c;
-  box-shadow: 0 0 0 4px #24a76c1e;
+  background: #43a66a;
+  box-shadow: 0 0 0 4px #43a66a20;
 }
 
 .driver-notification {
-  width: 40px;
-  height: 40px;
-  border: 1px solid #eee9e2;
-  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border: 1px solid var(--d-border);
+  border-radius: 12px;
   background: white;
+  color: var(--d-orange-dark);
+  font-size: 19px;
+}
+
+.driver-notification:hover {
+  background: var(--d-orange-light);
+}
+
+.driver-notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 17px;
+  margin: 17px 0;
+  border: 1px solid #f0d7bb;
+  border-radius: 11px;
+  background: #fff5e9;
+  color: #89572f;
+  font-size: 11px;
+}
+
+.driver-notice-close {
+  border: 0;
+  background: transparent;
+  color: #966333;
   font-size: 20px;
   cursor: pointer;
 }
 
+/* =========================================
+   OVERVIEW - WELCOME HERO
+========================================= */
+
 .driver-welcome {
   position: relative;
   display: flex;
-  min-height: 245px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 300px;
+  padding: 38px 42px;
+  margin: 28px 0 23px;
   overflow: hidden;
-  padding: 34px 40px;
-  border-radius: 23px;
-  background: linear-gradient(115deg, #633e27, #a96636);
+  border-radius: 22px;
+  background: linear-gradient(115deg, #3d2b20 0%, #75492d 65%, #a96636 100%);
   color: white;
 }
 
 .driver-welcome-content {
   position: relative;
   z-index: 2;
-  max-width: 57%;
+  max-width: 490px;
 }
 
 .driver-eyebrow,
 .driver-section-kicker {
-  display: block;
+  color: var(--d-orange);
   font-size: 9px;
   font-weight: 900;
-  letter-spacing: 1.8px;
+  letter-spacing: 1.6px;
 }
 
-.driver-eyebrow {
-  color: #f4d4b1;
+.driver-welcome .driver-eyebrow {
+  color: #f2bd86;
 }
 
-.driver-welcome h1 {
-  margin: 14px 0 10px;
-  font-size: clamp(27px, 3vw, 39px);
-  line-height: 1.13;
+.driver-welcome-content h2 {
+  margin: 15px 0 10px;
+  color: #f8e8d8;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.driver-welcome-content h1 {
+  margin: 0;
+  color: white;
+  font-size: clamp(35px, 4vw, 49px);
+  font-weight: 900;
+  line-height: 1.08;
   letter-spacing: -1.5px;
 }
 
-.driver-welcome h1 span {
-  color: #ffd19f;
+.driver-welcome-content h1 span {
+  color: #f3b778;
 }
 
 .driver-welcome-content > p {
-  max-width: 390px;
-  color: #f2dfcc;
-  font-size: 12px;
-  line-height: 1.7;
+  max-width: 380px;
+  margin: 15px 0 22px;
+  color: #e6d3c2;
+  font-size: 11px;
+  line-height: 1.8;
 }
 
 .driver-online-button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 11px;
-  margin-top: 12px;
-  padding: 12px 17px;
+  gap: 12px;
+  padding: 13px 18px;
   border: 0;
   border-radius: 10px;
-  background: white;
-  color: #9c5c2d;
+  background: #e99a50;
+  color: #38291f;
   font-size: 11px;
   font-weight: 900;
-  cursor: pointer;
   transition: .2s;
 }
 
 .driver-online-button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 20px #0002;
+  transform: translateY(-2px);
+  background: #f3b778;
 }
 
 .driver-online-button.active {
-  background: #fce9da;
-  color: #9d4b2c;
-}
-
-.driver-online-button > span:last-child {
-  margin-left: 9px;
+  background: #d9f1df;
+  color: #286b40;
 }
 
 .online-button-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #2caf70;
+  background: currentColor;
 }
 
 .driver-welcome-art {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 44%;
-  height: 100%;
-}
-
-.driver-orbit {
-  position: absolute;
-  top: -30px;
-  right: 55px;
-  width: 260px;
-  height: 260px;
-  border: 1px solid #ffffff30;
-  border-radius: 50%;
-  animation: driverRotate 18s linear infinite;
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 210px;
+  min-height: 220px;
 }
 
 .driver-road {
   position: absolute;
-  top: 42px;
-  right: 30px;
-  width: 210px;
-  height: 140px;
-  border: 2px dashed #ffffff45;
+  right: -55px;
+  bottom: 8px;
+  width: 310px;
+  height: 100px;
+  border: 2px dashed #f6c18e70;
   border-radius: 50%;
   transform: rotate(-20deg);
 }
 
-.driver-car {
+.driver-orbit {
   position: absolute;
-  top: 76px;
-  right: 115px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid #ffffff25;
+  border-radius: 50%;
+}
+
+.driver-car {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 130px;
+  height: 130px;
+  border: 1px solid #ffffff35;
+  border-radius: 38px;
+  background: #ffffff15;
   font-size: 76px;
-  filter: drop-shadow(0 15px 10px #34201266);
-  animation: driverCarMove 3s ease-in-out infinite;
+  animation: driverFloat 3s ease-in-out infinite;
 }
 
 .driver-art-card {
   position: absolute;
-  right: 30px;
-  bottom: 25px;
-  padding: 11px 15px;
-  border: 1px solid #ffffff35;
-  border-radius: 12px;
-  background: #ffffff20;
-  backdrop-filter: blur(10px);
-  font-size: 10px;
+  right: 0;
+  bottom: 0;
+  padding: 12px 15px;
+  border: 1px solid #ffffff30;
+  border-radius: 11px;
+  background: #ffffff18;
+  color: #fff2e4;
+  font-size: 9px;
   font-weight: 700;
+  backdrop-filter: blur(8px);
 }
 
 .driver-art-card span {
-  margin-right: 7px;
-  color: #ffd6aa;
+  margin-right: 6px;
+  color: #f5bd83;
 }
 
-.driver-notice {
-  margin-top: 16px;
-  padding: 12px 15px;
-  border: 1px solid #f1dfc9;
-  border-radius: 11px;
-  background: #fff7ed;
-  color: #966333;
-  font-size: 11px;
-  line-height: 1.6;
+@keyframes driverFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
 }
+
+/* =========================================
+   OVERVIEW - STAT CARDS
+========================================= */
 
 .driver-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 17px;
-  margin: 23px 0 30px;
+  gap: 16px;
+  margin-bottom: 23px;
 }
 
 .driver-stat-card {
   display: flex;
   align-items: center;
   gap: 15px;
-  padding: 19px;
-  border: 1px solid #f0ece6;
-  border-radius: 17px;
+  min-width: 0;
+  padding: 21px;
+  border: 1px solid var(--d-border);
+  border-radius: 16px;
   background: white;
-  transition: .25s;
-}
-
-.driver-stat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 28px #593c2410;
+  box-shadow: var(--d-shadow);
 }
 
 .driver-stat-icon {
   display: grid;
-  place-items: center;
-  width: 43px;
-  height: 43px;
   flex-shrink: 0;
+  place-items: center;
+  width: 45px;
+  height: 45px;
   border-radius: 14px;
   font-size: 21px;
   font-weight: 900;
@@ -421,184 +531,166 @@
 
 .driver-stat-icon.orange {
   background: #fff0df;
-  color: #dc873c;
+  color: #c77b3c;
 }
 
 .driver-stat-icon.green {
-  background: #e8f5e9;
-  color: #4b9b64;
+  background: #eaf6ed;
+  color: #4c9a67;
 }
 
 .driver-stat-icon.purple {
   background: #f0eafa;
-  color: #8968c6;
+  color: #8865b4;
 }
 
 .driver-stat-card p {
-  margin: 0;
-  color: #998d82;
+  margin: 0 0 7px;
+  color: var(--d-muted);
   font-size: 10px;
 }
 
 .driver-stat-card h2 {
-  margin: 5px 0;
-  font-size: 22px;
+  margin: 0 0 5px;
+  color: var(--d-dark);
+  font-size: 23px;
   font-weight: 900;
 }
 
 .driver-stat-card span {
-  color: #b0a59a;
+  color: #b0a398;
   font-size: 9px;
 }
 
-.driver-map-section {
-  margin: 28px 0;
-}
-
-.driver-section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 17px;
-}
-
-.driver-section-kicker {
-  margin-bottom: 7px;
-  color: #a79888;
-}
-
-.driver-section-heading h2 {
-  margin: 0;
-  color: #443326;
-  font-size: 21px;
-  font-weight: 900;
-}
-
-.driver-section-heading p {
-  margin: 6px 0 0;
-  color: #9b8f83;
-  font-size: 11px;
-}
-
-.driver-map-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border-radius: 30px;
-  background: #fff0df;
-  color: #b96e30;
-  font-size: 10px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.driver-map-badge span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #df934c;
-  animation: driverPulse 1.6s infinite;
-}
-
-.driver-map-frame {
-  width: 100%;
-  height: 390px;
-  overflow: hidden;
-  border-radius: 20px;
-  box-shadow: 0 10px 30px #51361c12;
-}
+/* =========================================
+   OVERVIEW - LOWER GRID
+========================================= */
 
 .driver-bottom-grid {
   display: grid;
-  grid-template-columns: 1.15fr .85fr;
-  gap: 20px;
+  grid-template-columns: 1.35fr .85fr;
+  gap: 18px;
   align-items: stretch;
+  margin-bottom: 28px;
 }
 
 .driver-requests-card,
 .driver-vehicle-card {
+  min-width: 0;
   padding: 23px;
-  border: 1px solid #f0ece6;
-  border-radius: 19px;
+  border: 1px solid var(--d-border);
+  border-radius: 18px;
   background: white;
+  box-shadow: var(--d-shadow);
 }
 
-.driver-section-heading.compact {
-  margin-bottom: 20px;
+.driver-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.driver-section-heading h2 {
+  margin: 7px 0 0;
+  color: var(--d-dark);
+  font-size: 18px;
+  font-weight: 900;
 }
 
 .driver-section-heading.compact h2 {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .driver-request-count {
-  padding: 8px 11px;
+  padding: 7px 10px;
   border-radius: 20px;
   background: #fff0df;
-  color: #bd7438;
-  font-size: 9px;
+  color: #a96636;
+  font-size: 8px;
   font-weight: 900;
+  letter-spacing: .6px;
+  white-space: nowrap;
 }
 
 .driver-empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 30px 15px;
+  justify-content: center;
+  min-height: 210px;
+  padding: 25px 15px;
+  border-radius: 14px;
+  background: #fffdfa;
   text-align: center;
 }
 
 .driver-empty-state > div {
   display: grid;
   place-items: center;
-  width: 65px;
-  height: 65px;
-  border-radius: 20px;
-  background: #fff1e2;
-  font-size: 30px;
-  animation: driverCarMove 3s ease-in-out infinite;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: 15px;
+  background: #fff0df;
+  font-size: 24px;
 }
 
 .driver-empty-state h3 {
-  margin: 15px 0 5px;
+  margin: 0 0 7px;
+  color: var(--d-dark);
   font-size: 13px;
 }
 
 .driver-empty-state p {
-  color: #a29588;
+  margin: 0 0 15px;
+  color: var(--d-muted);
   font-size: 10px;
 }
 
 .driver-empty-state button {
-  margin-top: 10px;
   padding: 10px 15px;
   border: 0;
   border-radius: 9px;
-  background: #a96636;
+  background: var(--d-orange);
   color: white;
   font-size: 10px;
   font-weight: 800;
-  cursor: pointer;
 }
 
 .driver-request-list {
-  display: grid;
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
+.driver-text-link {
+  margin-top: 15px;
+  padding: 9px 0;
+  border: 0;
+  background: transparent;
+  color: var(--d-orange-dark);
+  font-size: 10px;
+  font-weight: 900;
+}
+
+/* =========================================
+   RIDE REQUEST CARDS
+========================================= */
+
 .driver-request-item {
-  padding: 15px;
-  border: 1px solid #f0ece6;
-  border-radius: 13px;
-  background: #fffdfa;
-  transition: .2s;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--d-border);
+  border-radius: 14px;
+  background: white;
+  transition: box-shadow .2s, transform .2s;
 }
 
 .driver-request-item:hover {
-  border-color: #e9c7a5;
   transform: translateY(-2px);
+  box-shadow: var(--d-shadow);
 }
 
 .driver-request-top {
@@ -609,71 +701,77 @@
 
 .driver-request-avatar {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   width: 37px;
   height: 37px;
   border-radius: 12px;
-  background: #f9e8d6;
-  color: #a96636;
-  font-size: 13px;
+  background: #fff0df;
+  color: var(--d-orange-dark);
+  font-size: 14px;
   font-weight: 900;
 }
 
 .driver-request-top h3 {
-  margin: 0;
+  margin: 0 0 5px;
+  color: var(--d-dark);
   font-size: 11px;
 }
 
 .driver-request-top p {
-  margin: 4px 0 0;
-  color: #a29588;
+  margin: 0;
+  color: var(--d-muted);
   font-size: 9px;
 }
 
 .driver-request-top > strong {
   margin-left: auto;
-  color: #3d8a58;
-  font-size: 14px;
+  color: var(--d-orange-dark);
+  font-size: 15px;
 }
 
 .driver-request-route {
-  display: grid;
-  gap: 12px;
-  margin: 17px 0;
-  padding-left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 17px 0 15px 8px;
+  margin-left: 17px;
+  border-left: 1px dashed #dfc9b5;
 }
 
 .driver-request-route > div {
   display: flex;
-  align-items: center;
-  gap: 11px;
+  align-items: flex-start;
+  gap: 12px;
+  margin-left: -13px;
 }
 
 .request-pickup-dot,
 .request-destination-dot {
+  flex-shrink: 0;
   width: 9px;
   height: 9px;
-  flex-shrink: 0;
+  margin-top: 3px;
+  border: 2px solid white;
   border-radius: 50%;
-}
-
-.request-pickup-dot {
-  background: #319d69;
+  background: #dc873c;
+  box-shadow: 0 0 0 1px #dc873c;
 }
 
 .request-destination-dot {
-  background: #df934c;
+  background: #4c9a67;
+  box-shadow: 0 0 0 1px #4c9a67;
 }
 
 .driver-request-route small {
-  color: #a79a8c;
+  color: #b0a398;
   font-size: 8px;
   font-weight: 900;
-  letter-spacing: 1px;
+  letter-spacing: .7px;
 }
 
 .driver-request-route p {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   color: #66584c;
   font-size: 10px;
 }
@@ -683,26 +781,34 @@
   gap: 9px;
 }
 
-.driver-request-actions button {
+.request-dismiss,
+.request-accept {
   flex: 1;
   padding: 10px;
   border-radius: 8px;
   font-size: 9px;
-  font-weight: 800;
-  cursor: pointer;
+  font-weight: 900;
 }
 
 .request-dismiss {
-  border: 1px solid #eee6dc;
+  border: 1px solid var(--d-border);
   background: white;
-  color: #9c8b7d;
+  color: #88796c;
 }
 
 .request-accept {
-  border: 0;
-  background: #a96636;
+  border: 1px solid var(--d-orange);
+  background: var(--d-orange);
   color: white;
 }
+
+.request-accept:hover {
+  background: var(--d-orange-dark);
+}
+
+/* =========================================
+   VEHICLE OVERVIEW CARD
+========================================= */
 
 .driver-vehicle-card {
   display: flex;
@@ -710,29 +816,29 @@
 }
 
 .vehicle-icon {
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .vehicle-illustration {
   display: grid;
   place-items: center;
-  min-height: 105px;
-  margin-bottom: 13px;
+  min-height: 115px;
+  margin: 5px 0 10px;
   border-radius: 15px;
-  background: linear-gradient(135deg, #fff5e9, #fce9d4);
-  font-size: 57px;
-  animation: driverCarMove 3s ease-in-out infinite;
+  background: linear-gradient(135deg, #fff3e6, #fffaf5);
+  font-size: 65px;
 }
 
-.driver-vehicle-card h3 {
-  margin: 0;
-  font-size: 13px;
+.driver-vehicle-card > h3 {
+  margin: 5px 0;
+  color: var(--d-dark);
+  font-size: 15px;
 }
 
 .driver-vehicle-card > p {
-  color: #a29588;
+  margin: 0 0 15px;
+  color: var(--d-muted);
   font-size: 10px;
-  line-height: 1.6;
 }
 
 .vehicle-detail-row {
@@ -740,158 +846,2006 @@
   justify-content: space-between;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px solid #f1ece6;
+  border-top: 1px solid #f2ece5;
   font-size: 10px;
 }
 
 .vehicle-detail-row span {
-  color: #9b8e82;
+  color: var(--d-muted);
 }
 
 .vehicle-detail-row strong {
-  color: #5b4635;
-  text-align: right;
+  color: var(--d-text);
 }
 
 .vehicle-settings-button {
+  width: 100%;
+  padding: 11px;
   margin-top: auto;
-  padding: 12px;
+  border: 1px solid #efd9c5;
+  border-radius: 9px;
+  background: #fff8f0;
+  color: var(--d-orange-dark);
+  font-size: 10px;
+  font-weight: 900;
+}
+
+/* =========================================
+   NEW PAGES - SHARED LAYOUT
+========================================= */
+
+.driver-page-content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+  padding: 25px 0;
+}
+
+.driver-page-intro {
+  padding: 27px 30px;
+  border: 1px solid #f1e5d8;
+  border-radius: 19px;
+  background: linear-gradient(120deg, #fff0df, #fffaf4);
+}
+
+.driver-page-intro h2 {
+  margin: 8px 0;
+  color: #493425;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.driver-page-intro p {
+  margin: 0;
+  color: #948475;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.driver-primary-button {
+  padding: 12px 19px;
   border: 0;
   border-radius: 10px;
+  background: #a96636;
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  transition: .2s;
+}
+
+.driver-primary-button:hover {
+  background: #854d28;
+  transform: translateY(-2px);
+}
+
+.driver-secondary-button {
+  padding: 10px 17px;
+  border: 1px solid #eaded1;
+  border-radius: 9px;
+  background: white;
+  color: #a96636;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.driver-secondary-button:hover {
+  background: #fff5eb;
+}
+
+/* =========================================
+   JOURNEY MAP PAGE
+========================================= */
+
+.driver-journey-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  border: 1px solid var(--d-border);
+  border-radius: 16px;
+  background: white;
+}
+
+.driver-journey-status > div strong {
+  margin-left: 9px;
+  color: var(--d-dark);
+  font-size: 13px;
+}
+
+.driver-journey-status p {
+  margin: 8px 0 0 18px;
+  color: #a29588;
+  font-size: 10px;
+}
+
+.driver-full-map {
+  height: 480px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--d-border);
+  border-radius: 17px;
+  background: #eee9e2;
+}
+
+.driver-full-map > * {
+  width: 100%;
+  height: 100%;
+}
+
+.driver-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.driver-info-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--d-border);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--d-shadow);
+}
+
+.driver-info-card > span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 13px;
+  border-radius: 12px;
   background: #fff0df;
+  color: #bc7438;
+  font-size: 20px;
+}
+
+.driver-info-card h3 {
+  margin: 0 0 7px;
+  color: var(--d-dark);
+  font-size: 12px;
+}
+
+.driver-info-card p {
+  margin: 0;
+  color: #9b8e82;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   RIDE REQUESTS PAGE
+========================================= */
+
+.driver-request-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.driver-request-summary > div {
+  padding: 19px;
+  border: 1px solid var(--d-border);
+  border-radius: 15px;
+  background: white;
+  box-shadow: var(--d-shadow);
+}
+
+.driver-request-summary span {
+  display: block;
+  color: #9b8e82;
+  font-size: 10px;
+}
+
+.driver-request-summary strong {
+  display: block;
+  margin-top: 9px;
+  color: #493425;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.driver-large-empty {
+  min-height: 260px;
+  padding: 55px 20px;
+  border: 1px dashed #e8d7c6;
+  border-radius: 18px;
+  background: #fffdfa;
+}
+
+.driver-all-requests {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.driver-accepted-section {
+  padding: 22px;
+  border: 1px solid var(--d-border);
+  border-radius: 17px;
+  background: white;
+}
+
+.driver-accepted-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  border-top: 1px solid #f1ece6;
+}
+
+.driver-accepted-item strong {
+  color: var(--d-dark);
+  font-size: 12px;
+}
+
+.driver-accepted-item p {
+  margin: 5px 0 0;
+  color: #9b8e82;
+  font-size: 10px;
+}
+
+.driver-accepted-item > span,
+.driver-completed-badge {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #eaf6ed;
+  color: #398052;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* =========================================
+   TRIP HISTORY PAGE
+========================================= */
+
+.driver-table-card,
+.driver-chart-card {
+  min-width: 0;
+  padding: 23px;
+  border: 1px solid var(--d-border);
+  border-radius: 18px;
+  background: white;
+  box-shadow: var(--d-shadow);
+}
+
+.driver-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.driver-data-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.driver-data-table th {
+  padding: 14px 12px;
+  background: #fff8f0;
+  color: #9b8e82;
+  font-size: 9px;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+.driver-data-table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #f1ece6;
+  color: #66584c;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.driver-data-table tbody tr:hover {
+  background: #fffdfa;
+}
+
+.driver-data-table td:first-child {
+  color: #a96636;
+  font-weight: 800;
+}
+
+/* =========================================
+   EARNINGS PAGE
+========================================= */
+
+.driver-earnings-tabs {
+  display: flex;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid #eee7de;
+  border-radius: 12px;
+  background: white;
+}
+
+.driver-earnings-tabs button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #97887a;
+  font-size: 10px;
+  font-weight: 800;
+  transition: .2s;
+}
+
+.driver-earnings-tabs button.selected {
+  background: #a96636;
+  color: white;
+}
+
+.driver-earnings-highlight {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 175px;
+  padding: 28px 33px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #633e27, #a96636);
+  color: white;
+}
+
+.driver-earnings-highlight > div:first-child > span {
+  color: #f6d7b8;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+}
+
+.driver-earnings-highlight h1 {
+  margin: 12px 0;
+  color: white;
+  font-size: 38px;
+  font-weight: 900;
+}
+
+.driver-earnings-highlight p {
+  margin: 0;
+  color: #f1dfcd;
+  font-size: 10px;
+}
+
+.driver-earnings-symbol {
+  display: grid;
+  place-items: center;
+  width: 75px;
+  height: 75px;
+  border: 1px solid #ffffff45;
+  border-radius: 22px;
+  background: #ffffff20;
+  color: #ffe0bd;
+  font-size: 42px;
+  font-weight: 900;
+}
+
+.driver-earnings-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.driver-earnings-stats .driver-info-card h2 {
+  margin: 8px 0 0;
+  color: var(--d-dark);
+  font-size: 22px;
+}
+
+.driver-earnings-stats .driver-info-card p {
+  margin-bottom: 5px;
+}
+
+.driver-bar-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 15px;
+  height: 220px;
+  padding: 20px 10px 0;
+}
+
+.driver-chart-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  height: 100%;
+}
+
+.driver-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: min(42px, 75%);
+  height: 175px;
+  overflow: hidden;
+  border-radius: 8px 8px 3px 3px;
+  background: #fbf2e8;
+}
+
+.driver-bar {
+  width: 100%;
+  min-height: 5px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, #e8a765, #a96636);
+  transition: height .4s ease;
+}
+
+.driver-chart-column > span {
+  color: #9b8e82;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.driver-fare-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.driver-fare-note > span {
+  flex-shrink: 0;
+}
+
+.driver-fare-note h3 {
+  margin: 3px 0 7px;
+}
+
+.driver-fare-note p {
+  line-height: 1.8;
+}
+
+/* =========================================
+   VEHICLE SETTINGS PAGE
+========================================= */
+
+.driver-vehicle-layout,
+.driver-profile-layout {
+  display: grid;
+  grid-template-columns: .8fr 1.2fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.driver-vehicle-preview,
+.driver-profile-preview {
+  padding: 25px;
+  border: 1px solid var(--d-border);
+  border-radius: 18px;
+  background: white;
+  text-align: center;
+  box-shadow: var(--d-shadow);
+}
+
+.vehicle-illustration.large {
+  min-height: 180px;
+  margin-bottom: 22px;
+  font-size: 85px;
+}
+
+.driver-vehicle-preview h2 {
+  margin: 10px 0;
+  color: var(--d-dark);
+  font-size: 20px;
+}
+
+.driver-vehicle-preview > p {
+  color: #9b8e82;
+  font-size: 11px;
+}
+
+.driver-vehicle-tag {
+  display: inline-block;
+  padding: 8px 13px;
+  margin-top: 12px;
+  border-radius: 20px;
+  background: #fff0df;
+  color: #a96636;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* =========================================
+   FORMS
+========================================= */
+
+.driver-form-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 25px;
+  border: 1px solid var(--d-border);
+  border-radius: 18px;
+  background: white;
+  box-shadow: var(--d-shadow);
+}
+
+.driver-form-card h2 {
+  margin: 0;
+  color: var(--d-dark);
+  font-size: 18px;
+}
+
+.driver-form-card > p {
+  margin: 7px 0 22px;
+  color: #9b8e82;
+  font-size: 10px;
+}
+
+.driver-form-card label {
+  margin: 14px 0 7px;
+  color: #716153;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.driver-form-card input,
+.driver-form-card select {
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  padding: 11px 13px;
+  border: 1px solid #eee5db;
+  border-radius: 9px;
+  outline: none;
+  background: #fffdfa;
+  color: #493b30;
+  font-size: 11px;
+}
+
+.driver-form-card input:focus,
+.driver-form-card select:focus {
+  border-color: #d7955a;
+  box-shadow: 0 0 0 3px #dc873c18;
+}
+
+.driver-form-card .driver-primary-button {
+  margin-top: 23px;
+}
+
+/* =========================================
+   PROFILE AND SETTINGS PAGE
+========================================= */
+
+.driver-profile-large-avatar {
+  display: grid;
+  place-items: center;
+  width: 85px;
+  height: 85px;
+  margin: 12px auto 18px;
+  border-radius: 27px;
+  background: #f9e5d0;
+  color: #a96636;
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.driver-profile-preview h2 {
+  margin: 0 0 7px;
+  color: var(--d-dark);
+  font-size: 19px;
+}
+
+.driver-profile-preview p {
+  margin: 0 0 15px;
+  color: #9b8e82;
+  font-size: 11px;
+}
+
+.driver-profile-preview > span {
+  display: inline-block;
+  padding: 8px 13px;
+  border-radius: 20px;
+  background: #fff0df;
+  color: #a96636;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.driver-settings-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  border: 1px solid var(--d-border);
+  border-radius: 15px;
+  background: white;
+  box-shadow: var(--d-shadow);
+}
+
+.driver-settings-card > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.driver-settings-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fff0df;
+  color: #a96636;
+  font-size: 20px;
+}
+
+.driver-settings-card h3 {
+  margin: 0 0 5px;
+  color: var(--d-dark);
+  font-size: 12px;
+}
+
+.driver-settings-card p {
+  margin: 0;
+  color: #9b8e82;
+  font-size: 10px;
+}
+
+.driver-toggle {
+  flex-shrink: 0;
+  width: 43px;
+  height: 24px;
+  padding: 3px;
+  border: 0;
+  border-radius: 20px;
+  background: #d8d0c8;
+  transition: .2s;
+}
+
+.driver-toggle span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  transition: .2s;
+}
+
+.driver-toggle.enabled {
+  background: #a96636;
+}
+
+.driver-toggle.enabled span {
+  transform: translateX(19px);
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.driver-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px 0;
+  margin-top: 15px;
+  border-top: 1px solid var(--d-border);
+  color: #a99b8e;
+  font-size: 9px;
+}
+
+/* =========================================
+   RESPONSIVE - TABLETS
+========================================= */
+
+@media (max-width: 1050px) {
+  .driver-sidebar {
+    width: 220px;
+  }
+
+  .driver-main {
+    width: calc(100% - 220px);
+    margin-left: 220px;
+    padding: 0 22px;
+  }
+
+  .driver-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-all-requests {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-vehicle-layout,
+  .driver-profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-welcome {
+    padding: 30px;
+  }
+}
+
+/* =========================================
+   RESPONSIVE - MOBILE
+========================================= */
+
+@media (max-width: 720px) {
+  .driver-dashboard {
+    display: block;
+  }
+
+  .driver-sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    padding: 15px;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--d-border);
+  }
+
+  .driver-brand {
+    margin-bottom: 15px;
+  }
+
+  .driver-profile {
+    margin-bottom: 15px;
+  }
+
+  .driver-menu-label {
+    margin-top: 12px;
+  }
+
+  .driver-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .driver-nav-item {
+    min-height: 40px;
+    padding: 9px;
+    font-size: 9px;
+  }
+
+  .driver-nav-icon {
+    width: 18px;
+    font-size: 16px;
+  }
+
+  .driver-sidebar-bottom {
+    padding-top: 12px;
+  }
+
+  .driver-support-card {
+    display: none;
+  }
+
+  .driver-logout {
+    padding: 9px 12px;
+  }
+
+  .driver-main {
+    width: 100%;
+    margin-left: 0;
+    padding: 0 15px;
+  }
+
+  .driver-topbar {
+    min-height: 78px;
+  }
+
+  .driver-topbar h2 {
+    font-size: 17px;
+  }
+
+  .driver-status-pill {
+    padding: 8px;
+    font-size: 9px;
+  }
+
+  .driver-welcome {
+    min-height: auto;
+    padding: 25px 22px;
+    margin-top: 18px;
+  }
+
+  .driver-welcome-art {
+    display: none;
+  }
+
+  .driver-welcome-content h1 {
+    font-size: 37px;
+  }
+
+  .driver-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-stat-card {
+    padding: 16px;
+  }
+
+  .driver-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-info-grid,
+  .driver-request-summary,
+  .driver-earnings-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-page-content {
+    gap: 16px;
+    padding: 18px 0;
+  }
+
+  .driver-page-intro {
+    padding: 22px 18px;
+  }
+
+  .driver-page-intro h2 {
+    font-size: 21px;
+  }
+
+  .driver-journey-status {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .driver-full-map {
+    height: 340px;
+  }
+
+  .driver-earnings-highlight {
+    min-height: 145px;
+    padding: 22px;
+  }
+
+  .driver-earnings-highlight h1 {
+    font-size: 30px;
+  }
+
+  .driver-earnings-symbol {
+    width: 55px;
+    height: 55px;
+    font-size: 30px;
+  }
+
+  .driver-table-card,
+  .driver-chart-card {
+    padding: 15px;
+  }
+
+  .driver-bar-chart {
+    gap: 6px;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .driver-chart-column > span {
+    font-size: 8px;
+  }
+
+  .driver-settings-card {
+    align-items: flex-start;
+  }
+
+  .driver-settings-card p {
+    line-height: 1.6;
+  }
+
+  .driver-footer {
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 430px) {
+  .driver-navigation {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .driver-nav-item {
+    gap: 7px;
+    font-size: 8px;
+  }
+
+  .driver-top-actions {
+    gap: 7px;
+  }
+
+  .driver-notification {
+    width: 34px;
+    height: 34px;
+  }
+
+  .driver-earnings-tabs {
+    width: 100%;
+  }
+
+  .driver-earnings-tabs button {
+    flex: 1;
+    padding: 10px 8px;
+  }
+
+  .driver-chart-column > span {
+    font-size: 7px;
+  }
+
+  .driver-request-actions {
+    flex-direction: column;
+  }
+}
+
+/* =========================================
+   SHAREWAY - ENHANCED DRIVER MAP
+========================================= */
+
+/* Overview map section */
+
+.driver-overview-map-section {
+  padding: 23px;
+  margin-bottom: 24px;
+  border: 1px solid #f0e6dc;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 8px 25px rgba(56, 41, 31, 0.06);
+}
+
+.driver-overview-map-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.driver-overview-map-header h2 {
+  margin: 7px 0;
+  color: #38291f;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.driver-overview-map-header p {
+  margin: 0;
+  color: #97887b;
+  font-size: 10px;
+}
+
+.driver-map-open-button {
+  padding: 10px 15px;
+  border: 1px solid #efd9c5;
+  border-radius: 9px;
+  background: #fff4e8;
   color: #a96636;
   font-size: 10px;
   font-weight: 900;
   cursor: pointer;
 }
 
-.driver-footer {
+.driver-map-open-button:hover {
+  background: #a96636;
+  color: white;
+}
+
+.driver-overview-map {
+  position: relative;
+  width: 100%;
+  height: 350px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #eee9e2;
+}
+
+/* Full-screen map container */
+
+.driver-map-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  padding: 18px;
+  border-radius: 0 !important;
+  background: #f8f5f0;
+}
+
+.driver-map-fullscreen .driver-overview-map,
+.driver-map-fullscreen .driver-full-map {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 12px;
+}
+
+.driver-map-fullscreen .leaflet-container {
+  width: 100%;
+  height: 100%;
+}
+
+.driver-map-exit-button {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  z-index: 10000;
+  padding: 12px 17px;
+  border: 0;
+  border-radius: 10px;
+  background: #38291f;
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 18px #00000025;
+}
+
+.driver-map-exit-button:hover {
+  background: #a96636;
+}
+
+/* Map marker styling */
+
+.driver-request-marker {
   display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  margin-top: 30px;
-  padding-top: 17px;
-  border-top: 1px solid #eee9e2;
-  color: #a99e93;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #dc873c;
+  color: white;
+  font-size: 17px;
+  box-shadow: 0 3px 12px #38291f40;
+  cursor: pointer;
+}
+
+.driver-request-marker:hover {
+  transform: scale(1.12);
+}
+
+/* Passenger request popup */
+
+.driver-map-popup {
+  min-width: 210px;
+  padding: 5px;
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+.driver-map-popup h3 {
+  margin: 0 0 9px;
+  color: #38291f;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.driver-map-popup p {
+  margin: 6px 0;
+  color: #827366;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.driver-map-popup strong {
+  color: #a96636;
+}
+
+.driver-map-popup button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #a96636;
+  color: white;
   font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
 }
 
-@keyframes driverCarMove {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-9px) rotate(2deg); }
+.driver-map-popup button:hover {
+  background: #854d28;
 }
 
-@keyframes driverRotate {
-  to { transform: rotate(360deg); }
+/* Leaflet popup appearance */
+
+.leaflet-popup-content-wrapper {
+  border-radius: 13px !important;
 }
 
-@keyframes driverPulse {
-  50% { box-shadow: 0 0 0 7px #df934c18; }
+.leaflet-popup-content {
+  margin: 13px !important;
 }
+
+/* Mobile */
+
+@media (max-width: 720px) {
+  .driver-overview-map-section {
+    padding: 15px;
+  }
+
+  .driver-overview-map {
+    height: 280px;
+  }
+
+  .driver-overview-map-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .driver-map-fullscreen {
+    padding: 8px;
+  }
+
+  .driver-map-exit-button {
+    top: 18px;
+    right: 18px;
+  }
+}
+/* Overview map at the bottom */
+
+.driver-overview-map-card {
+  width: 100%;
+  min-width: 0;
+  margin-top: 24px;
+  padding: 22px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #eee5dc;
+  box-shadow: 0 8px 25px rgba(56, 41, 31, 0.05);
+}
+
+.driver-overview-map {
+  width: 100%;
+  height: 380px;
+  overflow: hidden;
+  border-radius: 13px;
+  background: #f4f0e9;
+}
+
+.driver-overview-map .shareway-map-container,
+.driver-overview-map .shareway-map {
+  width: 100%;
+  height: 100%;
+  min-height: 380px;
+}
+
+.driver-overview-map-card .driver-section-heading {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 700px) {
+  .driver-overview-map {
+    height: 300px;
+  }
+
+  .driver-overview-map .shareway-map-container,
+  .driver-overview-map .shareway-map {
+    min-height: 300px;
+  }
+}
+/* Make the overview map occupy the complete available width */
+.driver-overview-map-card {
+  display: block;
+  width: 100%;
+  max-width: none;
+  grid-column: 1 / -1;
+  flex: 1 1 100%;
+  box-sizing: border-box;
+}
+
+.driver-overview-map {
+  display: block;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.driver-overview-map .shareway-map-container {
+  width: 100%;
+  height: 380px;
+  min-height: 380px;
+}
+
+.driver-overview-map .shareway-map {
+  width: 100%;
+  height: 100%;
+}
+
+/* Overview map - full width below the two dashboard cards */
+.driver-overview-map-card {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 24px;
+  padding: 22px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #eee5dc;
+  box-shadow: 0 8px 25px rgba(56, 41, 31, 0.05);
+}
+
+.driver-overview-map {
+  display: block;
+  width: 100%;
+  height: 380px;
+  max-width: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 13px;
+  background: #f4f0e9;
+}
+
+.driver-overview-map .shareway-map-container {
+  width: 100%;
+  height: 100%;
+  min-height: 380px;
+}
+
+.driver-overview-map .shareway-map {
+  width: 100%;
+  height: 100%;
+}
+
+.driver-overview-map-card .driver-section-heading {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 700px) {
+  .driver-overview-map {
+    height: 300px;
+  }
+
+  .driver-overview-map .shareway-map-container {
+    min-height: 300px;
+  }
+}
+/* CHANGE PASSWORD */
+
+.driver-password-card {
+  width: 100%;
+  max-width: 650px;
+  margin-top: 24px;
+  box-sizing: border-box;
+}
+
+.driver-password-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.driver-password-card label {
+  display: block;
+  width: 100%;
+  margin: 8px 0 5px;
+  color: #716153;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.driver-password-card input {
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  padding: 11px 13px;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.driver-password-card button {
+  align-self: flex-start;
+  margin-top: 15px;
+}
+
+@media (max-width: 600px) {
+  .driver-password-card {
+    max-width: 100%;
+  }
+
+  .driver-password-card button {
+    width: 100%;
+  }
+}
+/* CHANGE PASSWORD */
+
+.driver-password-card {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: none;
+  margin-top: 24px;
+  box-sizing: border-box;
+}
+
+.driver-password-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.driver-password-card label {
+  display: block;
+  width: 100%;
+  margin: 8px 0 5px;
+  color: #716153;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.driver-password-card input {
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  padding: 11px 13px;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.driver-password-card button {
+  align-self: flex-start;
+  margin-top: 15px;
+}
+
+@media (max-width: 600px) {
+  .driver-password-card {
+    grid-column: 1 / -1;
+    max-width: 100%;
+  }
+
+  .driver-password-card button {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   PROFILE SETTINGS - IMPROVED LAYOUT
+========================================= */
+
+.driver-settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: 20px;
+  width: 100%;
+  align-items: stretch;
+}
+
+/* Password card */
+
+.driver-settings-layout .driver-password-card {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 100%;
+  margin-top: 0;
+  box-sizing: border-box;
+}
+
+.driver-password-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.driver-password-card label {
+  display: block;
+  width: 100%;
+  margin: 8px 0 5px;
+  text-align: left;
+}
+
+.driver-password-card input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.driver-password-card button {
+  align-self: flex-start;
+  margin-top: 15px;
+}
+
+/* Notifications and logout column */
+
+.driver-settings-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.driver-settings-side .driver-settings-card {
+  flex: 1;
+  min-width: 0;
+  min-height: 125px;
+  padding: 24px;
+}
+
+/* Tablet */
 
 @media (max-width: 1050px) {
-  .driver-sidebar {
-    width: 210px;
-    min-width: 210px;
-  }
-
-  .driver-main {
-    padding: 22px;
-  }
-
-  .driver-bottom-grid {
+  .driver-settings-layout {
     grid-template-columns: 1fr;
+  }
+
+  .driver-settings-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 720px) {
+  .driver-settings-layout {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .driver-settings-side {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .driver-settings-side .driver-settings-card {
+    min-height: 100px;
+    padding: 17px;
+  }
+
+  .driver-password-card button {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   PROFILE SETTINGS - IMPROVED LAYOUT
+========================================= */
+
+.driver-settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: 20px;
+  width: 100%;
+  align-items: stretch;
+}
+
+/* Password card */
+
+.driver-settings-layout .driver-password-card {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 100%;
+  margin-top: 0;
+  box-sizing: border-box;
+}
+
+.driver-password-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.driver-password-card label {
+  display: block;
+  width: 100%;
+  margin: 8px 0 5px;
+  text-align: left;
+}
+
+.driver-password-card input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.driver-password-card button {
+  align-self: flex-start;
+  margin-top: 15px;
+}
+
+/* Notifications and logout column */
+
+.driver-settings-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.driver-settings-side .driver-settings-card {
+  flex: 1;
+  min-width: 0;
+  min-height: 125px;
+  padding: 24px;
+}
+
+/* Tablet */
+
+@media (max-width: 1050px) {
+  .driver-settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-settings-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 720px) {
+  .driver-settings-layout {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .driver-settings-side {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .driver-settings-side .driver-settings-card {
+    min-height: 100px;
+    padding: 17px;
+  }
+
+  .driver-password-card button {
+    width: 100%;
+  }
+}
+
+/* =========================================
+   PROFILE & SETTINGS - FINAL ALIGNED LAYOUT
+========================================= */
+
+/* Top section: Profile Preview + Personal Information */
+
+.driver-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
+  gap: 20px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.driver-profile-preview {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 25px;
+  box-sizing: border-box;
+}
+
+/* Bottom section: Change Password + Notifications + Logout */
+
+.driver-settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: 12px;
+  width: 100%;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+
+/* Change Password Card */
+
+.driver-settings-layout .driver-password-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.driver-password-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.driver-password-card label {
+  display: block;
+  width: 100%;
+  margin: 5px 0 3px;
+  color: #716153;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.driver-password-card input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 11px 13px;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.driver-password-card button {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+
+/* Notifications and Logout */
+
+.driver-settings-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.driver-settings-side .driver-settings-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 125px;
+  padding: 18px;
+  box-sizing: border-box;
+}
+
+.driver-settings-side .driver-settings-card > div {
+  align-items: flex-start;
+}
+
+/* Consistent card headings and descriptions */
+
+.driver-settings-card h3 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+
+.driver-settings-card p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Tablet */
+
+@media (max-width: 1050px) {
+  .driver-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .driver-settings-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+  }
+
+  .driver-settings-side .driver-settings-card {
+    min-height: 130px;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 720px) {
+  .driver-profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .driver-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .driver-password-card {
+    padding: 18px;
+  }
+
+  .driver-password-card button {
+    width: 100%;
+  }
+
+  .driver-settings-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .driver-settings-side .driver-settings-card {
+    min-height: 110px;
+    padding: 17px;
+  }
+}
+
+/* =========================================
+   PROFILE SETTINGS - SIDE BY SIDE LAYOUT
+========================================= */
+
+.driver-settings-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  align-items: stretch !important;
+}
+
+/* Change Password - Left */
+
+.driver-settings-layout .driver-password-card {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 20px !important;
+  box-sizing: border-box !important;
+}
+
+.driver-password-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  margin-top: 15px;
+}
+
+.driver-password-card label {
+  display: block;
+  width: 100%;
+  margin: 7px 0 4px;
+  text-align: left;
+}
+
+.driver-password-card input {
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  box-sizing: border-box;
+}
+
+/* Notifications and Logout - Right */
+
+.driver-settings-layout .driver-settings-side {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.driver-settings-side .driver-settings-card {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 125px;
+  padding: 18px;
+  box-sizing: border-box;
+}
+
+/* Tablet and Mobile */
+
+@media (max-width: 720px) {
+  .driver-settings-layout {
+    grid-template-columns: 1fr !important;
+    gap: 15px !important;
+  }
+
+  .driver-settings-layout .driver-password-card {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .driver-settings-layout .driver-settings-side {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .driver-settings-side .driver-settings-card {
+    min-height: 110px;
+  }
+
+  .driver-password-card button {
+    width: 100%;
+  }
+}
+/* =========================================
+   FIX: FILL EMPTY SPACE BESIDE PASSWORD CARD
+========================================= */
+
+.driver-settings-layout {
+  align-items: stretch;
+}
+
+.driver-settings-side {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-self: stretch;
+  height: 100%;
+  min-height: 100%;
+  gap: 18px;
+}
+
+.driver-settings-side .driver-settings-card {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+/* Tablet and mobile */
+@media (max-width: 1050px) {
+  .driver-settings-side {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+  }
+
+  .driver-settings-side .driver-settings-card {
+    height: 100%;
+    min-height: 125px;
   }
 }
 
 @media (max-width: 720px) {
-  .driver-sidebar {
-    width: 68px;
-    min-width: 68px;
-    padding: 20px 9px;
-  }
-
-  .driver-brand {
-    justify-content: center;
-  }
-
-  .driver-brand > span,
-  .driver-profile > div:not(.driver-avatar),
-  .driver-menu-label {
-    display: none;
-  }
-
-  .driver-profile {
-    justify-content: center;
-    padding: 8px 0;
-    background: transparent;
-  }
-
-  .driver-nav-item {
-    justify-content: center;
-    padding: 13px 5px;
-    font-size: 0;
-  }
-
-  .driver-nav-icon {
-    font-size: 20px;
-  }
-
-  .driver-sidebar-bottom {
-    display: none;
-  }
-
-  .driver-main {
-    padding: 18px 13px;
-  }
-
-  .driver-welcome {
-    min-height: 240px;
-    padding: 25px 20px;
-  }
-
-  .driver-welcome-content {
-    max-width: 75%;
-  }
-
-  .driver-welcome-art {
-    opacity: .45;
-    width: 55%;
-  }
-
-  .driver-car {
-    right: 25px;
-    font-size: 55px;
-  }
-
-  .driver-orbit {
-    right: -50px;
-  }
-
-  .driver-stats {
+  .driver-settings-side {
     grid-template-columns: 1fr;
-    gap: 10px;
+    grid-template-rows: auto;
   }
 
-  .driver-map-frame {
-    height: 320px;
-  }
-
-  .driver-footer {
-    flex-direction: column;
+  .driver-settings-side .driver-settings-card {
+    min-height: 100px;
   }
 }
 
-@media (max-width: 430px) {
-  .driver-welcome-content {
-    max-width: 100%;
+/* =========================================
+   FIX NOTIFICATION & LOGOUT EMPTY SPACE
+========================================= */
+
+.driver-settings-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr) !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  width: 100%;
+}
+
+/* Left Change Password Card */
+
+.driver-settings-layout .driver-password-card {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+
+/* Right Column */
+
+.driver-settings-layout .driver-settings-side {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+
+  align-self: stretch !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  min-width: 0 !important;
+  gap: 14px !important;
+}
+
+/* Notification and Logout Cards */
+
+.driver-settings-layout .driver-settings-side .driver-settings-card {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  flex: none !important;
+
+  padding: 24px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep icons and text aligned */
+
+.driver-settings-side .driver-settings-card > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+/* Tablet */
+
+@media (max-width: 1050px) {
+  .driver-settings-layout {
+    grid-template-columns: 1fr !important;
   }
 
-  .driver-welcome-art {
-    opacity: .18;
+  .driver-settings-layout .driver-password-card,
+  .driver-settings-layout .driver-settings-side {
+    grid-column: 1 !important;
+    grid-row: auto !important;
   }
 
-  .driver-section-heading {
-    align-items: flex-start;
+  .driver-settings-layout .driver-settings-side {
+    height: auto !important;
+    min-height: 0 !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: 1fr !important;
+  }
+
+  .driver-settings-layout .driver-settings-side .driver-settings-card {
+    min-height: 140px !important;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 720px) {
+  .driver-settings-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .driver-settings-layout .driver-settings-side {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto !important;
+    gap: 12px !important;
+  }
+
+  .driver-settings-layout .driver-settings-side .driver-settings-card {
+    min-height: 110px !important;
   }
 }

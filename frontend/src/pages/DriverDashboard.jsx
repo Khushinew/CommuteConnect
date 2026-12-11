@@ -8,10 +8,12 @@ function DriverDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const userName = location.state?.user?.full_name || "Driver";
+  const user = location.state?.user || {};
+  const userName = user.full_name || "Driver";
 
   const [activeMenu, setActiveMenu] = useState("Overview");
   const [isOnline, setIsOnline] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const [requests, setRequests] = useState([
     {
@@ -21,7 +23,7 @@ function DriverDashboard() {
       destination: "Akota, Vadodara",
       distance: "2.4 km",
       seats: 2,
-      fare: "₹48",
+      fare: 48,
     },
     {
       id: 2,
@@ -30,30 +32,995 @@ function DriverDashboard() {
       destination: "Sayajigunj, Vadodara",
       distance: "3.1 km",
       seats: 1,
-      fare: "₹62",
+      fare: 62,
+    },
+    {
+      id: 3,
+      name: "Passenger C",
+      pickup: "Manjalpur, Vadodara",
+      destination: "Akota, Vadodara",
+      distance: "4.2 km",
+      seats: 2,
+      fare: 84,
     },
   ]);
 
-  const [notice, setNotice] = useState("");
+  const [acceptedRides, setAcceptedRides] = useState([]);
+
+  // Vehicle capacity is automatically decided by vehicle type.
+  const [vehicle, setVehicle] = useState({
+    type: "Auto Rickshaw",
+    number: "GJ 06 AB 1234",
+    capacity: 3,
+    model: "Bajaj RE",
+  });
+
+  const [profile, setProfile] = useState({
+    name: userName,
+    email: user.email || "driver@example.com",
+    mobile: user.mobile || "+91 98765 43210",
+  });
+
+  // Change password form data
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [earningsPeriod, setEarningsPeriod] = useState("Weekly");
 
   const menuItems = [
     { icon: "⌂", name: "Overview" },
     { icon: "⌖", name: "Journey Map" },
     { icon: "♧", name: "Ride Requests" },
     { icon: "◷", name: "Trip History" },
-    { icon: "⚙", name: "Vehicle Settings" },
+    { icon: "₹", name: "Earnings" },
+    { icon: "🚕", name: "Vehicle Settings" },
+    { icon: "⚙", name: "Profile & Settings" },
   ];
 
+  const tripHistory = [
+    {
+      id: "SW1021",
+      passenger: "Passenger A",
+      route: "Alkapuri → Akota",
+      date: "08 Dec 2026",
+      distance: "5.2 km",
+      fare: 104,
+      status: "Completed",
+    },
+    {
+      id: "SW1020",
+      passenger: "Passenger B",
+      route: "Fatehgunj → Sayajigunj",
+      date: "08 Dec 2026",
+      distance: "3.1 km",
+      fare: 62,
+      status: "Completed",
+    },
+    {
+      id: "SW1019",
+      passenger: "Passenger C",
+      route: "Manjalpur → Akota",
+      date: "07 Dec 2026",
+      distance: "4.2 km",
+      fare: 84,
+      status: "Completed",
+    },
+    {
+      id: "SW1018",
+      passenger: "Passenger D",
+      route: "Akota → Alkapuri",
+      date: "07 Dec 2026",
+      distance: "2.8 km",
+      fare: 56,
+      status: "Completed",
+    },
+  ];
+
+  const periodEarnings = {
+    Today: {
+      amount: "₹850",
+      rides: "8",
+      hours: "5.2 hrs",
+      average: "₹106",
+      chart: [30, 55, 40, 75, 50, 90, 65],
+      labels: ["9 AM", "10 AM", "11 AM", "12 PM", "1 PM", "2 PM", "3 PM"],
+    },
+    Weekly: {
+      amount: "₹5,450",
+      rides: "42",
+      hours: "31 hrs",
+      average: "₹130",
+      chart: [45, 70, 55, 90, 65, 100, 80],
+      labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    },
+    Monthly: {
+      amount: "₹21,800",
+      rides: "168",
+      hours: "124 hrs",
+      average: "₹130",
+      chart: [50, 65, 75, 60, 90, 80, 100],
+      labels: ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5", "Week 6", "Week 7"],
+    },
+  };
+
+  const currentEarnings = periodEarnings[earningsPeriod];
+
+  const changePage = (page) => {
+    setActiveMenu(page);
+    setNotice("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleRequest = (id, accepted) => {
+    const selectedRequest = requests.find((request) => request.id === id);
+
+    if (!selectedRequest) return;
+
+    if (accepted) {
+      setAcceptedRides((previous) => [
+        ...previous,
+        { ...selectedRequest, status: "Accepted" },
+      ]);
+
+      setNotice(
+        `Demo ride accepted for ${selectedRequest.name}. Backend confirmation is not connected yet.`
+      );
+    } else {
+      setNotice("Demo ride request dismissed.");
+    }
+
     setRequests((previous) =>
       previous.filter((request) => request.id !== id)
     );
+  };
+
+  const handleSaveVehicle = (event) => {
+    event.preventDefault();
+    setNotice("Vehicle details saved in this demo session.");
+  };
+
+  const handleSaveProfile = (event) => {
+    event.preventDefault();
+    setNotice("Profile details saved in this demo session.");
+  };
+
+  // Change password form validation
+  const handleChangePassword = (event) => {
+    event.preventDefault();
+
+    if (passwordData.newPassword.length < 8) {
+      setNotice("New password must contain at least 8 characters.");
+      return;
+    }
+
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setNotice("New password and confirm password do not match.");
+      return;
+    }
 
     setNotice(
-      accepted
-        ? "Demo request accepted. Backend ride confirmation will be connected next."
-        : "Demo request dismissed."
+      "Password details validated. Backend integration is required to update your password."
     );
+
+    setPasswordData({
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    });
+  };
+
+  const renderRequestCard = (request) => (
+    <article className="driver-request-item" key={request.id}>
+      <div className="driver-request-top">
+        <div className="driver-request-avatar">
+          {request.name.charAt(0)}
+        </div>
+
+        <div>
+          <h3>{request.name}</h3>
+          <p>{request.seats} passenger(s) · {request.distance}</p>
+        </div>
+
+        <strong>₹{request.fare}</strong>
+      </div>
+
+      <div className="driver-request-route">
+        <div>
+          <span className="request-pickup-dot"></span>
+          <div>
+            <small>PICKUP</small>
+            <p>{request.pickup}</p>
+          </div>
+        </div>
+
+        <div>
+          <span className="request-destination-dot"></span>
+          <div>
+            <small>DESTINATION</small>
+            <p>{request.destination}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="driver-request-actions">
+        <button
+          className="request-dismiss"
+          onClick={() => handleRequest(request.id, false)}
+        >
+          Dismiss
+        </button>
+
+        <button
+          className="request-accept"
+          onClick={() => handleRequest(request.id, true)}
+        >
+          Accept ride →
+        </button>
+      </div>
+    </article>
+  );
+
+  const renderOverview = () => (
+    <>
+      <section className="driver-welcome">
+        <div className="driver-welcome-content">
+          <span className="driver-eyebrow">
+            YOUR ROAD. YOUR OPPORTUNITY.
+          </span>
+
+          <h2>Welcome back, {userName}!</h2>
+
+          <h1>
+            Make every<br />ride <span>count.</span>
+          </h1>
+
+          <p>
+            Connect with passengers travelling in your direction
+            and make better use of every journey.
+          </p>
+
+          <button
+            className={
+              isOnline
+                ? "driver-online-button active"
+                : "driver-online-button"
+            }
+            onClick={() => {
+              setIsOnline((previous) => !previous);
+              setNotice(
+                isOnline
+                  ? "Demo online mode disabled."
+                  : "Demo online mode enabled. GPS is not connected yet."
+              );
+            }}
+          >
+            <span className="online-button-dot"></span>
+            {isOnline ? "Go Offline" : "Go Online"}
+            <span>→</span>
+          </button>
+        </div>
+
+        <div className="driver-welcome-art">
+          <div className="driver-road"></div>
+          <div className="driver-orbit"></div>
+          <div className="driver-car">🚕</div>
+          <div className="driver-art-card">
+            <span>✦</span>
+            Your next journey awaits
+          </div>
+        </div>
+      </section>
+
+      <section className="driver-stats">
+        <div className="driver-stat-card">
+          <div className="driver-stat-icon orange">₹</div>
+          <div>
+            <p>Today's earnings</p>
+            <h2>₹850</h2>
+            <span>Demo amount</span>
+          </div>
+        </div>
+
+        <div className="driver-stat-card">
+          <div className="driver-stat-icon green">⌖</div>
+          <div>
+            <p>Completed rides</p>
+            <h2>08</h2>
+            <span>Illustrative activity</span>
+          </div>
+        </div>
+
+        <div className="driver-stat-card">
+          <div className="driver-stat-icon purple">◷</div>
+          <div>
+            <p>Online hours</p>
+            <h2>05.2</h2>
+            <span>Demo activity</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="driver-bottom-grid">
+        <div className="driver-requests-card">
+          <div className="driver-section-heading compact">
+            <div>
+              <span className="driver-section-kicker">
+                NEARBY OPPORTUNITIES
+              </span>
+              <h2>Ride requests</h2>
+            </div>
+
+            <span className="driver-request-count">
+              {requests.length} NEW
+            </span>
+          </div>
+
+          {!isOnline ? (
+            <div className="driver-empty-state">
+              <div>🚕</div>
+              <h3>Ready for your next ride?</h3>
+              <p>Go online to view demo ride requests.</p>
+              <button
+                onClick={() => {
+                  setIsOnline(true);
+                  setNotice("Demo online mode enabled.");
+                }}
+              >
+                Go online →
+              </button>
+            </div>
+          ) : requests.length === 0 ? (
+            <div className="driver-empty-state">
+              <div>✦</div>
+              <h3>All caught up!</h3>
+              <p>There are no demo requests remaining.</p>
+            </div>
+          ) : (
+            <div className="driver-request-list">
+              {requests.slice(0, 2).map(renderRequestCard)}
+            </div>
+          )}
+
+          <button
+            className="driver-text-link"
+            onClick={() => changePage("Ride Requests")}
+          >
+            View all ride requests →
+          </button>
+        </div>
+
+        <div className="driver-vehicle-card">
+          <div className="driver-section-heading compact">
+            <div>
+              <span className="driver-section-kicker">YOUR VEHICLE</span>
+              <h2>Vehicle overview</h2>
+            </div>
+            <span className="vehicle-icon">🚕</span>
+          </div>
+
+          <div className="vehicle-illustration">🚖</div>
+
+          <h3>{vehicle.model}</h3>
+          <p>Your registered vehicle information.</p>
+
+          <div className="vehicle-detail-row">
+            <span>Vehicle type</span>
+            <strong>{vehicle.type}</strong>
+          </div>
+
+          <div className="vehicle-detail-row">
+            <span>Seat capacity</span>
+            <strong>{vehicle.capacity} seats</strong>
+          </div>
+
+          <button
+            className="vehicle-settings-button"
+            onClick={() => changePage("Vehicle Settings")}
+          >
+            Vehicle settings →
+          </button>
+        </div>
+      </section>
+
+      {/* MAP AT THE BOTTOM - ONLY WHEN ONLINE */}
+      {isOnline && (
+        <section className="driver-overview-map-card">
+          <div className="driver-section-heading compact">
+            <div>
+              <span className="driver-section-kicker">
+                EXPLORE NEARBY
+              </span>
+              <h2>Journey map</h2>
+            </div>
+
+            <button
+              className="driver-text-link"
+              onClick={() => changePage("Journey Map")}
+            >
+              Expand →
+            </button>
+          </div>
+
+          <div className="driver-overview-map">
+            <ShareWayMap
+              role="driver"
+              requests={requests}
+              onAcceptRequest={(requestId) =>
+                handleRequest(requestId, true)
+              }
+            />
+          </div>
+        </section>
+      )}
+    </>
+  );
+
+  const renderJourneyMap = () => (
+    <section className="driver-page-content">
+      <div className="driver-page-intro">
+        <span className="driver-section-kicker">LIVE JOURNEY SPACE</span>
+        <h2>Your journey map</h2>
+        <p>
+          Explore your driving area and view the map preview.
+          Live GPS tracking will be connected later.
+        </p>
+      </div>
+
+      <div className="driver-journey-status">
+        <div>
+          <span className={isOnline ? "status-dot online" : "status-dot"}></span>
+          <strong>{isOnline ? "You are online" : "You are offline"}</strong>
+          <p>
+            {isOnline
+              ? "You can receive demo ride requests."
+              : "Go online to become available for rides."}
+          </p>
+        </div>
+
+        <button
+          className="driver-primary-button"
+          onClick={() => {
+            setIsOnline((previous) => !previous);
+            setNotice(
+              isOnline
+                ? "Demo online mode disabled."
+                : "Demo online mode enabled."
+            );
+          }}
+        >
+          {isOnline ? "Go Offline" : "Go Online"}
+        </button>
+      </div>
+
+      {/* SHOW MAP ONLY WHEN ONLINE */}
+      {isOnline ? (
+        <div className="driver-map-frame driver-full-map">
+          <ShareWayMap
+            role="driver"
+            requests={requests}
+            onAcceptRequest={(requestId) =>
+              handleRequest(requestId, true)
+            }
+          />
+        </div>
+      ) : (
+        <div className="driver-empty-state driver-large-empty">
+          <div>🚕</div>
+          <h3>You are currently offline</h3>
+          <p>
+            Go online to view your journey map and nearby passenger requests.
+          </p>
+          <button
+            onClick={() => {
+              setIsOnline(true);
+              setNotice("Demo online mode enabled.");
+            }}
+          >
+            Go online →
+          </button>
+        </div>
+      )}
+
+      <div className="driver-info-grid">
+        <div className="driver-info-card">
+          <span>⌖</span>
+          <h3>Current location</h3>
+          <p>GPS location will appear after permission is enabled.</p>
+        </div>
+
+        <div className="driver-info-card">
+          <span>↗</span>
+          <h3>Route tracking</h3>
+          <p>Route tracking will be available after backend integration.</p>
+        </div>
+
+        <div className="driver-info-card">
+          <span>♧</span>
+          <h3>Passenger stops</h3>
+          <p>Accepted passenger pickup and drop-off points will appear here.</p>
+        </div>
+      </div>
+    </section>
+  );
+
+  const renderRideRequests = () => (
+    <section className="driver-page-content">
+      <div className="driver-page-intro">
+        <span className="driver-section-kicker">PASSENGER CONNECTIONS</span>
+        <h2>Available ride requests</h2>
+        <p>
+          Review passenger routes and decide which requests to accept.
+        </p>
+      </div>
+
+      <div className="driver-request-summary">
+        <div>
+          <span>New requests</span>
+          <strong>{requests.length}</strong>
+        </div>
+        <div>
+          <span>Accepted demo rides</span>
+          <strong>{acceptedRides.length}</strong>
+        </div>
+        <div>
+          <span>Driver status</span>
+          <strong>{isOnline ? "Online" : "Offline"}</strong>
+        </div>
+      </div>
+
+      {!isOnline ? (
+        <div className="driver-empty-state driver-large-empty">
+          <div>🚕</div>
+          <h3>You are currently offline</h3>
+          <p>Go online to view and manage available demo requests.</p>
+          <button onClick={() => setIsOnline(true)}>
+            Go online →
+          </button>
+        </div>
+      ) : requests.length === 0 ? (
+        <div className="driver-empty-state driver-large-empty">
+          <div>✦</div>
+          <h3>No new requests</h3>
+          <p>You've reviewed all the available demo requests.</p>
+        </div>
+      ) : (
+        <div className="driver-all-requests">
+          {requests.map(renderRequestCard)}
+        </div>
+      )}
+
+      {acceptedRides.length > 0 && (
+        <div className="driver-accepted-section">
+          <div className="driver-section-heading">
+            <div>
+              <span className="driver-section-kicker">YOUR SELECTIONS</span>
+              <h2>Accepted demo requests</h2>
+            </div>
+          </div>
+
+          {acceptedRides.map((ride) => (
+            <div className="driver-accepted-item" key={ride.id}>
+              <div>
+                <strong>{ride.name}</strong>
+                <p>{ride.pickup} → {ride.destination}</p>
+              </div>
+              <span>Accepted</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+
+  const renderTripHistory = () => (
+    <section className="driver-page-content">
+      <div className="driver-page-intro">
+        <span className="driver-section-kicker">YOUR PAST JOURNEYS</span>
+        <h2>Trip history</h2>
+        <p>Review your previous rides and their fare details.</p>
+      </div>
+
+      <div className="driver-request-summary">
+        <div>
+          <span>Total demo trips</span>
+          <strong>42</strong>
+        </div>
+        <div>
+          <span>Completed</span>
+          <strong>38</strong>
+        </div>
+        <div>
+          <span>Cancelled</span>
+          <strong>04</strong>
+        </div>
+      </div>
+
+      <div className="driver-table-card">
+        <div className="driver-section-heading compact">
+          <div>
+            <span className="driver-section-kicker">RECENT ACTIVITY</span>
+            <h2>Recent trips</h2>
+          </div>
+          <span className="driver-request-count">DEMO DATA</span>
+        </div>
+
+        <div className="driver-table-scroll">
+          <table className="driver-data-table">
+            <thead>
+              <tr>
+                <th>Trip ID</th>
+                <th>Passenger</th>
+                <th>Route</th>
+                <th>Date</th>
+                <th>Distance</th>
+                <th>Fare</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {tripHistory.map((trip) => (
+                <tr key={trip.id}>
+                  <td>{trip.id}</td>
+                  <td>{trip.passenger}</td>
+                  <td>{trip.route}</td>
+                  <td>{trip.date}</td>
+                  <td>{trip.distance}</td>
+                  <td>₹{trip.fare}</td>
+                  <td>
+                    <span className="driver-completed-badge">
+                      {trip.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+
+  const renderEarnings = () => (
+    <section className="driver-page-content">
+      <div className="driver-page-intro">
+        <span className="driver-section-kicker">YOUR INCOME OVERVIEW</span>
+        <h2>Earnings dashboard</h2>
+        <p>Track your earnings and driving activity.</p>
+      </div>
+
+      <div className="driver-earnings-tabs">
+        {["Today", "Weekly", "Monthly"].map((period) => (
+          <button
+            key={period}
+            className={earningsPeriod === period ? "selected" : ""}
+            onClick={() => setEarningsPeriod(period)}
+          >
+            {period}
+          </button>
+        ))}
+      </div>
+
+      <div className="driver-earnings-highlight">
+        <div>
+          <span>TOTAL EARNINGS · {earningsPeriod.toUpperCase()}</span>
+          <h1>{currentEarnings.amount}</h1>
+          <p>Illustrative earnings, not actual payment data.</p>
+        </div>
+        <div className="driver-earnings-symbol">₹</div>
+      </div>
+
+      <div className="driver-earnings-stats">
+        <div className="driver-info-card">
+          <span>⌖</span>
+          <p>Completed rides</p>
+          <h2>{currentEarnings.rides}</h2>
+        </div>
+
+        <div className="driver-info-card">
+          <span>◷</span>
+          <p>Online time</p>
+          <h2>{currentEarnings.hours}</h2>
+        </div>
+
+        <div className="driver-info-card">
+          <span>₹</span>
+          <p>Average per ride</p>
+          <h2>{currentEarnings.average}</h2>
+        </div>
+      </div>
+
+      <div className="driver-chart-card">
+        <div className="driver-section-heading compact">
+          <div>
+            <span className="driver-section-kicker">EARNINGS ACTIVITY</span>
+            <h2>{earningsPeriod} performance</h2>
+          </div>
+          <span className="driver-request-count">DEMO CHART</span>
+        </div>
+
+        <div className="driver-bar-chart">
+          {currentEarnings.chart.map((value, index) => (
+            <div className="driver-chart-column" key={index}>
+              <div className="driver-bar-track">
+                <div
+                  className="driver-bar"
+                  style={{ height: `${value}%` }}
+                  title={`${value}% activity`}
+                ></div>
+              </div>
+              <span>{currentEarnings.labels[index]}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="driver-info-card driver-fare-note">
+        <span>ⓘ</span>
+        <div>
+          <h3>How ShareWay fares work</h3>
+          <p>
+            Each passenger's fare is calculated according to their own
+            road distance, rather than dividing the total fare equally.
+            Actual earnings will be shown after payment integration.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+
+  const renderVehicleSettings = () => (
+    <section className="driver-page-content">
+      <div className="driver-page-intro">
+        <span className="driver-section-kicker">YOUR RIDE PARTNER PROFILE</span>
+        <h2>Vehicle settings</h2>
+        <p>View and update your registered vehicle information.</p>
+      </div>
+
+      <div className="driver-vehicle-layout">
+        <div className="driver-vehicle-preview">
+          <div className="vehicle-illustration large">🚕</div>
+          <span className="driver-section-kicker">REGISTERED VEHICLE</span>
+          <h2>{vehicle.model}</h2>
+          <p>{vehicle.number}</p>
+          <div className="driver-vehicle-tag">{vehicle.type}</div>
+        </div>
+
+        <form className="driver-form-card" onSubmit={handleSaveVehicle}>
+          <h2>Vehicle information</h2>
+          <p>Update your vehicle details below.</p>
+
+          <label>Vehicle type</label>
+          <select
+            value={vehicle.type}
+            onChange={(event) => {
+              const selectedType = event.target.value;
+
+              setVehicle({
+                ...vehicle,
+                type: selectedType,
+                capacity: selectedType === "Auto Rickshaw" ? 3 : 4,
+              });
+            }}
+          >
+            <option>Auto Rickshaw</option>
+            <option>Taxi</option>
+          </select>
+
+          <label>Vehicle model</label>
+          <input
+            value={vehicle.model}
+            onChange={(event) =>
+              setVehicle({ ...vehicle, model: event.target.value })
+            }
+            required
+          />
+
+          <label>Registration number</label>
+          <input
+            value={vehicle.number}
+            onChange={(event) =>
+              setVehicle({ ...vehicle, number: event.target.value })
+            }
+            required
+          />
+
+          <button type="submit" className="driver-primary-button">
+            Save vehicle details →
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+
+  const renderProfileSettings = () => (
+    <section className="driver-page-content">
+      <div className="driver-page-intro">
+        <span className="driver-section-kicker">YOUR ACCOUNT</span>
+        <h2>Profile & settings</h2>
+        <p>Manage your personal details and dashboard preferences.</p>
+      </div>
+
+      <div className="driver-profile-layout">
+        <div className="driver-profile-preview">
+          <div className="driver-profile-large-avatar">
+            {profile.name.charAt(0).toUpperCase()}
+          </div>
+          <h2>{profile.name}</h2>
+          <p>ShareWay ride partner</p>
+          <span>Driver account</span>
+        </div>
+
+        <form className="driver-form-card" onSubmit={handleSaveProfile}>
+          <h2>Personal information</h2>
+          <p>Update the details displayed on your profile.</p>
+
+          <label>Full name</label>
+          <input
+            value={profile.name}
+            onChange={(event) =>
+              setProfile({ ...profile, name: event.target.value })
+            }
+            required
+          />
+
+          <label>Email address</label>
+          <input
+            type="email"
+            value={profile.email}
+            onChange={(event) =>
+              setProfile({ ...profile, email: event.target.value })
+            }
+            required
+          />
+
+          <label>Mobile number</label>
+          <input
+            value={profile.mobile}
+            onChange={(event) =>
+              setProfile({ ...profile, mobile: event.target.value })
+            }
+            required
+          />
+
+          <button type="submit" className="driver-primary-button">
+            Save profile →
+          </button>
+        </form>
+      </div>
+
+      {/* PASSWORD, NOTIFICATIONS AND LOGOUT */}
+      <div className="driver-settings-layout">
+
+        {/* CHANGE PASSWORD */}
+        <div className="driver-form-card driver-password-card">
+          <h2>Change Password</h2>
+          <p>Update your password to keep your account secure.</p>
+
+          <form onSubmit={handleChangePassword}>
+            <label>Current Password</label>
+            <input
+              type="password"
+              placeholder="Enter current password"
+              value={passwordData.currentPassword}
+              onChange={(event) =>
+                setPasswordData({
+                  ...passwordData,
+                  currentPassword: event.target.value,
+                })
+              }
+              required
+            />
+
+            <label>New Password</label>
+            <input
+              type="password"
+              placeholder="Enter new password"
+              value={passwordData.newPassword}
+              onChange={(event) =>
+                setPasswordData({
+                  ...passwordData,
+                  newPassword: event.target.value,
+                })
+              }
+              minLength={8}
+              required
+            />
+
+            <label>Confirm New Password</label>
+            <input
+              type="password"
+              placeholder="Confirm new password"
+              value={passwordData.confirmPassword}
+              onChange={(event) =>
+                setPasswordData({
+                  ...passwordData,
+                  confirmPassword: event.target.value,
+                })
+              }
+              minLength={8}
+              required
+            />
+
+            <button type="submit" className="driver-primary-button">
+              Update Password →
+            </button>
+          </form>
+        </div>
+
+        {/* NOTIFICATIONS AND LOGOUT */}
+        <div className="driver-settings-side">
+
+          <div className="driver-settings-card">
+            <div>
+              <span className="driver-settings-icon">♧</span>
+              <div>
+                <h3>Notifications</h3>
+                <p>Receive updates about new ride requests.</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className={
+                notificationsEnabled
+                  ? "driver-toggle enabled"
+                  : "driver-toggle"
+              }
+              onClick={() =>
+                setNotificationsEnabled((previous) => !previous)
+              }
+              aria-label="Toggle notifications"
+              aria-pressed={notificationsEnabled}
+            >
+              <span></span>
+            </button>
+          </div>
+
+          <div className="driver-settings-card">
+            <div>
+              <span className="driver-settings-icon">↪</span>
+              <div>
+                <h3>Log out</h3>
+                <p>Leave your current ShareWay driver session.</p>
+              </div>
+            </div>
+
+            <button
+              className="driver-secondary-button"
+              onClick={() => navigate("/login")}
+            >
+              Log out
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+  );
+
+  const renderActivePage = () => {
+    switch (activeMenu) {
+      case "Journey Map":
+        return renderJourneyMap();
+      case "Ride Requests":
+        return renderRideRequests();
+      case "Trip History":
+        return renderTripHistory();
+      case "Earnings":
+        return renderEarnings();
+      case "Vehicle Settings":
+        return renderVehicleSettings();
+      case "Profile & Settings":
+        return renderProfileSettings();
+      default:
+        return renderOverview();
+    }
   };
 
   return (
@@ -85,10 +1052,7 @@ function DriverDashboard() {
                   ? "driver-nav-item active"
                   : "driver-nav-item"
               }
-              onClick={() => {
-                setActiveMenu(item.name);
-                setNotice("");
-              }}
+              onClick={() => changePage(item.name)}
             >
               <span className="driver-nav-icon">{item.icon}</span>
               {item.name}
@@ -115,223 +1079,48 @@ function DriverDashboard() {
       <main className="driver-main">
         <header className="driver-topbar">
           <div>
-            <p className="driver-breadcrumb">ShareWay / {activeMenu}</p>
+            <p className="driver-breadcrumb">
+              ShareWay / {activeMenu}
+            </p>
             <h2>{activeMenu}</h2>
           </div>
 
           <div className="driver-top-actions">
             <div className="driver-status-pill">
-              <span className={isOnline ? "status-dot online" : "status-dot"}></span>
+              <span
+                className={
+                  isOnline ? "status-dot online" : "status-dot"
+                }
+              ></span>
               {isOnline ? "You're online" : "You're offline"}
             </div>
 
             <button
               className="driver-notification"
               aria-label="Notifications"
-              onClick={() => setNotice("You have no new notifications.")}
+              onClick={() =>
+                setNotice("You have no new notifications.")
+              }
             >
               ♧
             </button>
           </div>
         </header>
 
-        <section className="driver-welcome">
-          <div className="driver-welcome-content">
-            <span className="driver-eyebrow">YOUR ROAD. YOUR OPPORTUNITY.</span>
-
-            <h2>Welcome back, {userName}!</h2>
-
-            <h1>Make every<br />ride <span>count.</span></h1>
-
-            <p>
-              Connect with passengers travelling in your direction
-              and make better use of every journey.
-            </p>
-
+        {notice && (
+          <div className="driver-notice">
+            {notice}
             <button
-              className={isOnline ? "driver-online-button active" : "driver-online-button"}
-              onClick={() => {
-                setIsOnline(!isOnline);
-                setNotice(
-                  !isOnline
-                    ? "Demo online mode enabled. GPS and backend connection are not active yet."
-                    : "Demo online mode disabled."
-                );
-              }}
+              className="driver-notice-close"
+              onClick={() => setNotice("")}
+              aria-label="Dismiss notification"
             >
-              <span className="online-button-dot"></span>
-              {isOnline ? "Go Offline" : "Go Online"}
-              <span>→</span>
+              ×
             </button>
           </div>
+        )}
 
-          <div className="driver-welcome-art">
-            <div className="driver-road"></div>
-            <div className="driver-orbit"></div>
-            <div className="driver-car">🚕</div>
-            <div className="driver-art-card">
-              <span>✦</span>
-              Your next journey awaits
-            </div>
-          </div>
-        </section>
-
-        {notice && <div className="driver-notice">{notice}</div>}
-
-        <section className="driver-stats">
-          <div className="driver-stat-card">
-            <div className="driver-stat-icon orange">₹</div>
-            <div>
-              <p>Today's earnings</p>
-              <h2>₹850</h2>
-              <span>Demo amount</span>
-            </div>
-          </div>
-
-          <div className="driver-stat-card">
-            <div className="driver-stat-icon green">⌖</div>
-            <div>
-              <p>Completed rides</p>
-              <h2>08</h2>
-              <span>Illustrative activity</span>
-            </div>
-          </div>
-
-          <div className="driver-stat-card">
-            <div className="driver-stat-icon purple">◷</div>
-            <div>
-              <p>Online hours</p>
-              <h2>05.2</h2>
-              <span>Demo activity</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="driver-map-section">
-          <div className="driver-section-heading">
-            <div>
-              <span className="driver-section-kicker">YOUR DRIVING AREA</span>
-              <h2>Journey overview</h2>
-              <p>Explore your area and nearby passenger pickup points.</p>
-            </div>
-            <span className="driver-map-badge">
-              <span></span> Map preview
-            </span>
-          </div>
-
-          <div className="driver-map-frame">
-            <ShareWayMap role="driver" />
-          </div>
-        </section>
-
-        <section className="driver-bottom-grid">
-          <div className="driver-requests-card">
-            <div className="driver-section-heading compact">
-              <div>
-                <span className="driver-section-kicker">NEARBY OPPORTUNITIES</span>
-                <h2>Ride requests</h2>
-              </div>
-              <span className="driver-request-count">{requests.length} NEW</span>
-            </div>
-
-            {!isOnline ? (
-              <div className="driver-empty-state">
-                <div>🚕</div>
-                <h3>Ready for your next ride?</h3>
-                <p>Go online to view demo ride requests.</p>
-                <button onClick={() => setIsOnline(true)}>
-                  Go online →
-                </button>
-              </div>
-            ) : requests.length === 0 ? (
-              <div className="driver-empty-state">
-                <div>✦</div>
-                <h3>All caught up!</h3>
-                <p>There are no demo requests remaining.</p>
-              </div>
-            ) : (
-              <div className="driver-request-list">
-                {requests.map((request) => (
-                  <article className="driver-request-item" key={request.id}>
-                    <div className="driver-request-top">
-                      <div className="driver-request-avatar">
-                        {request.name.charAt(0)}
-                      </div>
-                      <div>
-                        <h3>{request.name}</h3>
-                        <p>{request.seats} passenger(s) · {request.distance}</p>
-                      </div>
-                      <strong>{request.fare}</strong>
-                    </div>
-
-                    <div className="driver-request-route">
-                      <div>
-                        <span className="request-pickup-dot"></span>
-                        <div>
-                          <small>PICKUP</small>
-                          <p>{request.pickup}</p>
-                        </div>
-                      </div>
-                      <div>
-                        <span className="request-destination-dot"></span>
-                        <div>
-                          <small>DESTINATION</small>
-                          <p>{request.destination}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="driver-request-actions">
-                      <button
-                        className="request-dismiss"
-                        onClick={() => handleRequest(request.id, false)}
-                      >
-                        Dismiss
-                      </button>
-                      <button
-                        className="request-accept"
-                        onClick={() => handleRequest(request.id, true)}
-                      >
-                        Accept ride →
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="driver-vehicle-card">
-            <div className="driver-section-heading compact">
-              <div>
-                <span className="driver-section-kicker">YOUR VEHICLE</span>
-                <h2>Vehicle overview</h2>
-              </div>
-              <span className="vehicle-icon">🚕</span>
-            </div>
-
-            <div className="vehicle-illustration">🚖</div>
-
-            <h3>Your registered vehicle</h3>
-            <p>Vehicle details will appear here after account integration.</p>
-
-            <div className="vehicle-detail-row">
-              <span>Vehicle type</span>
-              <strong>Not connected</strong>
-            </div>
-            <div className="vehicle-detail-row">
-              <span>Seat capacity</span>
-              <strong>Not connected</strong>
-            </div>
-
-            <button
-              className="vehicle-settings-button"
-              onClick={() => setActiveMenu("Vehicle Settings")}
-            >
-              Vehicle settings →
-            </button>
-          </div>
-        </section>
+        {renderActivePage()}
 
         <footer className="driver-footer">
           <span>© 2026 ShareWay</span>
