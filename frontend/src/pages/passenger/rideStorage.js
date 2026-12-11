@@ -2,6 +2,8 @@
 const REQUESTS_KEY = "shareway_ride_requests";
 const ACTIVE_VEHICLE_KEY = "shareway_active_selected_vehicle";
 
+const REQUESTS_UPDATED_EVENT = "shareway-ride-requests-updated";
+
 export function getRideRequests() {
   try {
     const saved = localStorage.getItem(REQUESTS_KEY);
@@ -16,7 +18,14 @@ export function getRideRequests() {
 
 export function saveRideRequests(requests) {
   try {
-    localStorage.setItem(REQUESTS_KEY, JSON.stringify(requests));
+    localStorage.setItem(
+      REQUESTS_KEY,
+      JSON.stringify(requests)
+    );
+
+    window.dispatchEvent(
+      new Event(REQUESTS_UPDATED_EVENT)
+    );
   } catch (error) {
     console.error("Error saving ride requests:", error);
   }
@@ -54,21 +63,6 @@ export function selectRide(vehicle, rideDetails) {
 
   localStorage.setItem(ACTIVE_VEHICLE_KEY, vehicleId);
 
-  const requests = getRideRequests();
-
-  const existingRequest = requests.find((request) => {
-    return (
-      String(request.selectedVehicle?.id) === vehicleId &&
-      request.from === rideDetails.from &&
-      request.to === rideDetails.to &&
-      request.status !== "Cancelled"
-    );
-  });
-
-  if (existingRequest) {
-    return requests;
-  }
-
   const newRequest = {
     id: Date.now(),
     from: rideDetails.from,
@@ -77,19 +71,22 @@ export function selectRide(vehicle, rideDetails) {
     requestedAt: new Date().toLocaleString(),
     status: "Pending",
     driver: null,
+
     selectedVehicle: {
-      id: vehicle.id,
+      id: vehicleId,
       name: vehicle.name,
-      driver: vehicle.driver,
-      fare: vehicle.fare,
-      arrival: vehicle.arrival,
-      availableSeats: vehicle.availableSeats
+      driver: vehicle.driver || null,
+      fare: Number(vehicle.fare) || 0,
+      arrival: vehicle.arrival || null,
+      availableSeats: Number(vehicle.availableSeats) || 0
     }
   };
 
-  const updatedRequests = [...requests, newRequest];
+  saveRideRequests([newRequest]);
 
-  saveRideRequests(updatedRequests);
+  return [newRequest];
+}
 
-  return updatedRequests;
+export function getRequestsUpdatedEvent() {
+  return REQUESTS_UPDATED_EVENT;
 }
