@@ -4,6 +4,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import ShareWayMap from "../components/ShareWayMap";
 import "./DriverDashboard.css";
 
+
+
 function DriverDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -14,6 +16,30 @@ function DriverDashboard() {
   const [activeMenu, setActiveMenu] = useState("Overview");
   const [isOnline, setIsOnline] = useState(false);
   const [notice, setNotice] = useState("");
+
+  const [journeyStart, setJourneyStart] = useState(null);
+const [journeyDestination, setJourneyDestination] = useState(null);
+
+const [locationToSelect, setLocationToSelect] = useState("start");
+
+const handleJourneyLocationSelect = (coordinates) => {
+  const [latitude, longitude] = coordinates;
+
+  const selectedLocation = {
+    name:
+      locationToSelect === "start"
+        ? "Driver starting point"
+        : "Driver destination",
+    latitude,
+    longitude,
+  };
+
+  if (locationToSelect === "start") {
+    setJourneyStart(selectedLocation);
+  } else {
+    setJourneyDestination(selectedLocation);
+  }
+};
 
   const [requests, setRequests] = useState([
     {

@@ -12,14 +12,14 @@ import MyRideRequests from "./passenger/MyRideRequests";
 
 import "./PassengerDashboard.css";
 
-const [pickupCoordinates, setPickupCoordinates] = useState(null);
-const [destinationCoordinates, setDestinationCoordinates] = useState(null);
-
-const [activeLocation, setActiveLocation] = useState("pickup");
 
 function PassengerDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [pickupCoordinates, setPickupCoordinates] = useState(null);
+const [destinationCoordinates, setDestinationCoordinates] = useState(null);
+
+const [activeLocation, setActiveLocation] = useState("pickup");
 
   const user = location.state?.user || {};
 

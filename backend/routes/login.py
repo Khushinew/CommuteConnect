@@ -56,15 +56,22 @@ def login_user(data: LoginRequest):
         )
 
     # Return registered user information
+    
     return {
-    "success": True,
-    "message": "Login successful",
-    "user": {
-        "shareway_id": user.get("shareway_id"),
-        "full_name": user.get("full_name"),
-        "email": user.get("email"),
-        "mobile": user.get("mobile"),  # Add this
-        "role": user.get("role")
+        "success": True,
+        "message": "Login successful",
+        "user": {
+            "shareway_id": user.get("shareway_id"),
+            "full_name": user.get("full_name"),
+            "email": user.get("email"),
+            "mobile": user.get("mobile"),
+            "role": user.get("role"),
+
+            # Driver vehicle details
+            "vehicle_type": user.get("vehicle_type"),
+            "vehicle_number": user.get("vehicle_number"),
+            "passenger_capacity": user.get("passenger_capacity")
+        }
     }
-}
+
     

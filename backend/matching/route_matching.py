@@ -72,16 +72,7 @@ def calculate_distance(lat1, lon1, lat2, lon2):
 def is_pickup_near_route(distance, maximum_distance=3):
     return distance <= maximum_distance
 
-def check_time_compatibility(
-    passenger_time,
-    driver_time,
-    maximum_difference_minutes=30
-):
-    time_difference = abs(
-        (passenger_time - driver_time).total_seconds()
-    ) / 60
 
-    return time_difference <= maximum_difference_minutes
 
 def calculate_route_position(
     point_lat, point_lon,
@@ -136,6 +127,7 @@ def check_passenger_locations(
 
     return pickup_near_route and destination_near_route
 
+
 def check_basic_compatibility(passenger, driver):
 
     # 1. Check seat availability
@@ -144,13 +136,7 @@ def check_basic_compatibility(passenger, driver):
         driver.available_seats
     )
 
-    # 2. Check departure-time compatibility
-    time_compatible = check_time_compatibility(
-        passenger.departure_time,
-        driver.departure_time
-    )
-
-    # 3. Calculate pickup distance from driver's route
+    # 2. Calculate pickup distance from driver's route
     pickup_distance = calculate_point_to_route_distance(
         passenger.pickup.latitude,
         passenger.pickup.longitude,
@@ -160,7 +146,7 @@ def check_basic_compatibility(passenger, driver):
         driver.destination.longitude
     )
 
-    # 4. Calculate destination distance from driver's route
+    # 3. Calculate destination distance from driver's route
     destination_distance = calculate_point_to_route_distance(
         passenger.destination.latitude,
         passenger.destination.longitude,
@@ -170,13 +156,13 @@ def check_basic_compatibility(passenger, driver):
         driver.destination.longitude
     )
 
-    # 5. Check whether both locations are near the route
+    # 4. Check whether both locations are near the route
     locations_compatible = check_passenger_locations(
         pickup_distance,
         destination_distance
     )
 
-    # 6. Calculate relative positions along driver's route
+    # 5. Calculate relative positions along driver's route
     pickup_position = calculate_route_position(
         passenger.pickup.latitude,
         passenger.pickup.longitude,
@@ -195,16 +181,15 @@ def check_basic_compatibility(passenger, driver):
         driver.destination.longitude
     )
 
-    # 7. Check travel direction
+    # 6. Check travel direction
     direction_compatible = check_same_direction(
         pickup_position,
         destination_position
     )
 
-    # 8. Combine all conditions
+    # 7. Combine compatibility conditions
     return (
         seats_available
-        and time_compatible
         and locations_compatible
         and direction_compatible
     )
