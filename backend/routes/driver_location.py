@@ -1,15 +1,24 @@
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from math import radians, sin, cos, sqrt, atan2
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from database import users_collection, driver_locations_collection
 
+# If your passenger request collection is exported from database.py,
+# import it here using the actual name used in your project.
+from database import passenger_requests_collection
+
+
 router = APIRouter(
     prefix="/driver-location",
     tags=["Driver Live Location"]
 )
+
+SEARCH_RADIUS_KM = 5
+LOCATION_MAX_AGE_SECONDS = 60
 
 
 # -----------------------------------------
@@ -27,8 +36,14 @@ class DriverStatusRequest(BaseModel):
     driver_id: str = Field(min_length=1)
 
 
+class NearbyDriversRequest(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    passenger_count: int = Field(default=1, ge=1, le=4)
+
+
 # -----------------------------------------
-# FIND DRIVER USING ACTUAL SHAREWAY ID
+# HELPERS
 # -----------------------------------------
 
 def get_driver(driver_id: str):
@@ -49,14 +64,56 @@ def get_driver(driver_id: str):
     if driver is None:
         raise HTTPException(
             status_code=404,
-            detail={
-                "message": "Driver account not found.",
-                "received_driver_id": driver_id,
-                "hint": "Send the actual shareway_id returned during login."
-            }
+            detail="Driver account not found."
         )
 
     return driver
+
+
+def calculate_distance(lat1, lon1, lat2, lon2):
+
+    earth_radius = 6371
+
+    lat1 = radians(lat1)
+    lon1 = radians(lon1)
+    lat2 = radians(lat2)
+    lon2 = radians(lon2)
+
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+
+    a = (
+        sin(dlat / 2) ** 2
+        + cos(lat1) * cos(lat2) * sin(dlon / 2) ** 2
+    )
+
+    c = 2 * atan2(sqrt(a), sqrt(1 - a))
+
+    return earth_radius * c
+
+
+def get_available_seats(driver):
+
+    driver_id = driver.get("shareway_id")
+
+    capacity = int(driver.get("passenger_capacity", 0) or 0)
+
+    accepted_requests = passenger_requests_collection.count_documents({
+        "accepted_driver_id": driver_id,
+        "status": "accepted"
+    })
+
+    occupied_seats = 0
+
+    requests = passenger_requests_collection.find({
+        "accepted_driver_id": driver_id,
+        "status": "accepted"
+    })
+
+    for request in requests:
+        occupied_seats += int(request.get("passenger_count", 1) or 1)
+
+    return max(0, capacity - occupied_seats)
 
 
 # -----------------------------------------
@@ -216,4 +273,88 @@ def get_status(driver_id: str):
             "accuracy": location.get("accuracy")
         },
         "last_seen": location.get("last_seen")
+    }
+
+
+# -----------------------------------------
+# 5. FIND NEARBY DRIVERS
+# -----------------------------------------
+
+@router.post("/nearby")
+def find_nearby_drivers(data: NearbyDriversRequest):
+
+    now = datetime.now(timezone.utc)
+    minimum_time = now - timedelta(
+        seconds=LOCATION_MAX_AGE_SECONDS
+    )
+
+    locations = driver_locations_collection.find({
+        "status": "online",
+        "latitude": {"$exists": True},
+        "longitude": {"$exists": True},
+        "last_seen": {"$gte": minimum_time}
+    })
+
+    nearby_drivers = []
+
+    for location in locations:
+
+        driver_id = location.get("driver_id")
+
+        if not driver_id:
+            continue
+
+        driver = users_collection.find_one({
+            "shareway_id": driver_id,
+            "role": "driver"
+        })
+
+        if not driver:
+            continue
+
+        try:
+            latitude = float(location["latitude"])
+            longitude = float(location["longitude"])
+        except (TypeError, ValueError, KeyError):
+            continue
+
+        distance = calculate_distance(
+            data.latitude,
+            data.longitude,
+            latitude,
+            longitude
+        )
+
+        if distance > SEARCH_RADIUS_KM:
+            continue
+
+        available_seats = get_available_seats(driver)
+
+        if available_seats < data.passenger_count:
+            continue
+
+        nearby_drivers.append({
+            "id": driver_id,
+            "driver_id": driver_id,
+            "driver": driver.get("full_name", "Driver"),
+            "driver_name": driver.get("full_name", "Driver"),
+            "vehicle_type": driver.get("vehicle_type", "Vehicle"),
+            "vehicle_number": driver.get("vehicle_number", ""),
+            "latitude": latitude,
+            "longitude": longitude,
+            "available_seats": available_seats,
+            "availableSeats": available_seats,
+            "distance_km": round(distance, 2),
+            "last_seen": location.get("last_seen")
+        })
+
+    nearby_drivers.sort(
+        key=lambda item: item["distance_km"]
+    )
+
+    return {
+        "success": True,
+        "count": len(nearby_drivers),
+        "search_radius_km": SEARCH_RADIUS_KM,
+        "drivers": nearby_drivers
     }

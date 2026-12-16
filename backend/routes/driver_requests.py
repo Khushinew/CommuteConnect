@@ -32,6 +32,7 @@ class DriverActionRequest(BaseModel):
 # -----------------------------------------
 
 def get_driver(driver_id: str):
+
     driver_id = driver_id.strip().upper()
 
     driver = users_collection.find_one({
@@ -49,6 +50,7 @@ def get_driver(driver_id: str):
 
 
 def check_driver_online(driver_id: str):
+
     location = driver_locations_collection.find_one({
         "driver_id": driver_id,
         "status": "online"
@@ -61,20 +63,26 @@ def check_driver_online(driver_id: str):
         )
 
 
-def format_request(request):
-    if not request:
-        return None
-
-    request["_id"] = str(request["_id"])
-    return request
-
-
 def validate_request_id(request_id: str):
+
     if not ObjectId.is_valid(request_id):
         raise HTTPException(
             status_code=400,
             detail="Invalid passenger request ID."
         )
+
+
+def get_driver_occupied_seats(driver_id: str):
+
+    active_rides = passenger_requests_collection.find({
+        "accepted_driver_id": driver_id,
+        "status": "accepted"
+    })
+
+    return sum(
+        int(ride.get("passenger_count", 0))
+        for ride in active_rides
+    )
 
 
 # -----------------------------------------
@@ -83,6 +91,7 @@ def validate_request_id(request_id: str):
 
 @router.get("/{driver_id}/available")
 def get_available_requests(driver_id: str):
+
     try:
         driver = get_driver(driver_id)
         driver_id = driver["shareway_id"]
@@ -92,7 +101,10 @@ def get_available_requests(driver_id: str):
         requests = list(
             passenger_requests_collection.find({
                 "status": "pending",
-                "rejected_by": {"$nin": [driver_id]}
+                "selected_driver_id": driver_id,
+                "rejected_by": {
+                    "$nin": [driver_id]
+                }
             }).sort("requested_at", -1)
         )
 
@@ -127,6 +139,7 @@ def accept_passenger_request(
     request_id: str,
     data: DriverActionRequest
 ):
+
     try:
         validate_request_id(request_id)
 
@@ -138,13 +151,16 @@ def accept_passenger_request(
         passenger_request = passenger_requests_collection.find_one({
             "_id": ObjectId(request_id),
             "status": "pending",
-            "rejected_by": {"$nin": [driver_id]}
+            "selected_driver_id": driver_id,
+            "rejected_by": {
+                "$nin": [driver_id]
+            }
         })
 
         if not passenger_request:
             raise HTTPException(
                 status_code=409,
-                detail="This request is no longer available."
+                detail="This request is no longer available for you."
             )
 
         passenger_count = int(
@@ -155,38 +171,46 @@ def accept_passenger_request(
             driver.get("passenger_capacity", 0)
         )
 
-        if driver_capacity <= 0:
-            raise HTTPException(
-                status_code=400,
-                detail="Driver passenger capacity is not configured."
-            )
+        occupied_seats = get_driver_occupied_seats(driver_id)
 
-        if passenger_count > driver_capacity:
+        available_seats = max(
+            0,
+            driver_capacity - occupied_seats
+        )
+
+        if available_seats < passenger_count:
             raise HTTPException(
-                status_code=400,
+                status_code=409,
                 detail=(
-                    f"This request needs {passenger_count} seats, "
-                    f"but your vehicle has capacity for "
-                    f"{driver_capacity} passengers."
+                    f"Only {available_seats} seats are available. "
+                    f"This request needs {passenger_count} seats."
                 )
             )
 
         now = datetime.now(timezone.utc)
 
-        # Atomic update: only one driver can accept
-        # a pending request successfully.
+        driver_name = (
+            driver.get("full_name")
+            or driver.get("name")
+            or "Driver"
+        )
+
         accepted_request = (
             passenger_requests_collection.find_one_and_update(
                 {
                     "_id": ObjectId(request_id),
                     "status": "pending",
-                    "rejected_by": {"$nin": [driver_id]}
+                    "selected_driver_id": driver_id,
+                    "rejected_by": {
+                        "$nin": [driver_id]
+                    }
                 },
                 {
                     "$set": {
                         "status": "accepted",
                         "driver": driver_id,
                         "accepted_driver_id": driver_id,
+                        "driver_name": driver_name,
                         "accepted_at": now
                     }
                 },
@@ -197,7 +221,7 @@ def accept_passenger_request(
         if not accepted_request:
             raise HTTPException(
                 status_code=409,
-                detail="Another driver has already accepted this request."
+                detail="Another action has already changed this request."
             )
 
         accepted_request["_id"] = str(
@@ -231,6 +255,7 @@ def reject_passenger_request(
     request_id: str,
     data: DriverActionRequest
 ):
+
     try:
         validate_request_id(request_id)
 
@@ -243,7 +268,10 @@ def reject_passenger_request(
             {
                 "_id": ObjectId(request_id),
                 "status": "pending",
-                "rejected_by": {"$nin": [driver_id]}
+                "selected_driver_id": driver_id,
+                "rejected_by": {
+                    "$nin": [driver_id]
+                }
             },
             {
                 "$addToSet": {
@@ -282,17 +310,30 @@ def reject_passenger_request(
 
 @router.get("/{driver_id}/history")
 def get_driver_ride_history(driver_id: str):
+
     try:
         driver = get_driver(driver_id)
         driver_id = driver["shareway_id"]
 
         journeys = list(
             passenger_requests_collection.find({
-                "accepted_driver_id": driver_id,
-                "status": {
-                    "$in": ["accepted", "completed"]
-                }
-            }).sort("accepted_at", -1)
+                "$or": [
+
+                    # Accepted and completed rides
+                    {
+                        "accepted_driver_id": driver_id,
+                        "status": {
+                            "$in": ["accepted", "completed"]
+                        }
+                    },
+
+                    # Requests rejected by this driver
+                    {
+                        "selected_driver_id": driver_id,
+                        "rejected_by": driver_id
+                    }
+                ]
+            }).sort("requested_at", -1)
         )
 
         for journey in journeys:
@@ -326,6 +367,7 @@ def complete_driver_ride(
     request_id: str,
     data: DriverActionRequest
 ):
+
     try:
         validate_request_id(request_id)
 
