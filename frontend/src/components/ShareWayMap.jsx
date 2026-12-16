@@ -1,442 +1,235 @@
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useEffect } from "react";
 import {
   MapContainer,
   TileLayer,
   Marker,
   Popup,
-  Polyline,
   Circle,
   useMap,
-  useMapEvents,
+  useMapEvents
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import "./ShareWayMap.css";
 
-const center = [22.3072, 73.1812];
+// Default map position is only used until the browser provides GPS.
+const DEFAULT_CENTER = [22.3072, 73.1812];
 
-const demoDrivers = [
-  { position: [22.3105, 73.1785], name: "Nearby Auto 01" },
-  { position: [22.3035, 73.1855], name: "Nearby Auto 02" },
-  { position: [22.3150, 73.1880], name: "Nearby Taxi 03" },
-];
+// Custom driver marker
+const driverIcon = L.divIcon({
+  className: "shareway-driver-icon",
+  html: `
+    <div style="
+      width: 22px;
+      height: 22px;
+      background: #f97316;
+      border: 4px solid white;
+      border-radius: 50%;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+    "></div>
+  `,
+  iconSize: [30, 30],
+  iconAnchor: [15, 15]
+});
 
-const demoRequests = [
-  {
-    id: "demo-1",
-    name: "Passenger A",
-    pickup: "Alkapuri",
-    destination: "Akota",
-    seats: 2,
-    fare: 48,
-    position: [22.3105, 73.1785],
-  },
-  {
-    id: "demo-2",
-    name: "Passenger B",
-    pickup: "Fatehgunj",
-    destination: "Sayajigunj",
-    seats: 1,
-    fare: 62,
-    position: [22.3035, 73.1855],
-  },
-  {
-    id: "demo-3",
-    name: "Passenger C",
-    pickup: "Manjalpur",
-    destination: "Akota",
-    seats: 2,
-    fare: 84,
-    position: [22.3150, 73.1880],
-  },
-];
+// Move the map whenever the driver's GPS coordinates change.
+function MapUpdater({ driverLocation }) {
+  const map = useMap();
 
-const fallbackPositions = [
-  [22.3105, 73.1785],
-  [22.3035, 73.1855],
-  [22.3150, 73.1880],
-  [22.2995, 73.1775],
-  [22.3190, 73.1900],
-];
+  useEffect(() => {
+    if (!driverLocation) return;
 
-const createIcon = (emoji, className) =>
-  L.divIcon({
-    className: "shareway-marker-wrapper",
-    html: `<div class="shareway-marker ${className}">${emoji}</div>`,
-    iconSize: [42, 42],
-    iconAnchor: [21, 21],
-  });
+    const latitude = Number(driverLocation.latitude);
+    const longitude = Number(driverLocation.longitude);
 
-const passengerIcon = createIcon("📍", "pickup-marker");
-const driverIcon = createIcon("🚕", "driver-marker");
-const destinationIcon = createIcon("🏁", "destination-marker");
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      return;
+    }
 
-function MapClickHandler({ onMapClick }) {
-  useMapEvents({
-    click(event) {
-      onMapClick?.([
-        event.latlng.lat,
-        event.latlng.lng,
-      ]);
-    },
-  });
+    map.flyTo([latitude, longitude], 16, {
+      animate: true,
+      duration: 1.2
+    });
+  }, [driverLocation?.latitude, driverLocation?.longitude, map]);
 
   return null;
 }
 
-function MapViewportTracker({ onViewportChange, fullscreen }) {
-  const map = useMap();
-
+// Allow map clicks to select a location if the parent supplied a callback.
+function MapClickHandler({ onLocationSelect }) {
   useMapEvents({
-    zoomend() {
-      onViewportChange(map.getZoom(), map.getBounds());
-    },
-    moveend() {
-      onViewportChange(map.getZoom(), map.getBounds());
-    },
+    click(event) {
+      if (onLocationSelect) {
+        onLocationSelect({
+          latitude: event.latlng.lat,
+          longitude: event.latlng.lng
+        });
+      }
+    }
   });
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      map.invalidateSize();
-      onViewportChange(map.getZoom(), map.getBounds());
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [fullscreen, map, onViewportChange]);
 
   return null;
 }
 
 function ShareWayMap({
-  role = "passenger",
-  onLocationSelect,
-  requests,
+  role = "driver",
+  driverLocation = null,
+  requests = [],
   onAcceptRequest,
-  driverLocation,
-  pickupLocation,
-  destinationLocation,
-  selectedVehicle,
-  selectedVehiclePosition
+  onLocationSelect
 }) {
-  const [selectedLocation, setSelectedLocation] = useState(null);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [currentZoom, setCurrentZoom] = useState(14);
-  const [visibleBounds, setVisibleBounds] = useState(null);
+  const latitude = driverLocation
+    ? Number(driverLocation.latitude)
+    : null;
 
-  const mapShellRef = useRef(null);
+  const longitude = driverLocation
+    ? Number(driverLocation.longitude)
+    : null;
 
-  const isDriver = role === "driver";
-  const isTracking = role === "tracking";
+  const hasLiveLocation =
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude);
 
-  const mapCenter = isTracking
-    ? driverLocation || pickupLocation || center
-    : center;
-
-  const activeRequests = useMemo(() => {
-    const sourceRequests =
-      requests !== undefined ? requests : demoRequests;
-
-    return sourceRequests.map((request, index) => ({
-      ...request,
-      position:
-        request.position ||
-        request.coordinates ||
-        fallbackPositions[index % fallbackPositions.length],
-    }));
-  }, [requests]);
-
-  const handleMapClick = (coordinates) => {
-    setSelectedLocation(coordinates);
-    onLocationSelect?.(coordinates);
-  };
-
-  const handleViewportChange = (zoom, bounds) => {
-    setCurrentZoom(zoom);
-    setVisibleBounds(bounds);
-  };
-
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await mapShellRef.current?.requestFullscreen?.();
-      } else {
-        await document.exitFullscreen?.();
-      }
-    } catch (error) {
-      console.error("Fullscreen could not be opened:", error);
-    }
-  };
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setFullscreen(
-        document.fullscreenElement === mapShellRef.current
-      );
-    };
-
-    document.addEventListener(
-      "fullscreenchange",
-      handleFullscreenChange
-    );
-
-    return () => {
-      document.removeEventListener(
-        "fullscreenchange",
-        handleFullscreenChange
-      );
-    };
-  }, []);
-
-  const nearbyRequests =
-    isDriver && currentZoom >= 15 && visibleBounds
-      ? activeRequests.filter((request) =>
-          visibleBounds.contains(request.position)
-        )
-      : [];
+  const accuracy = Number(driverLocation?.accuracy) || 0;
 
   return (
     <div
-      ref={mapShellRef}
-      className={`shareway-map-container ${
-        fullscreen ? "shareway-map-fullscreen" : ""
-      }`}
+      style={{
+        width: "100%",
+        height: "100%",
+        minHeight: "400px",
+        position: "relative",
+        borderRadius: "16px",
+        overflow: "hidden"
+      }}
     >
-      <div className="map-top-label">
-        <span className="map-live-dot"></span>
-
-        {isTracking
-          ? "DRIVER TRACKING"
-          : isDriver
-            ? "DRIVER MAP"
-            : "EXPLORE NEARBY RIDES"}
-      </div>
-
-      <button
-        type="button"
-        className="shareway-fullscreen-button"
-        onClick={toggleFullscreen}
-      >
-        {fullscreen ? "✕ Exit Full Screen" : "⛶ Full Screen"}
-      </button>
-
-      {isDriver && (
-        <div className="shareway-request-indicator">
-          {currentZoom >= 15
-            ? `${nearbyRequests.length} nearby request${
-                nearbyRequests.length === 1 ? "" : "s"
-              } in this area`
-            : "Zoom in to discover nearby ride requests"}
-        </div>
-      )}
-
       <MapContainer
-        center={mapCenter}
-        zoom={14}
+        center={
+          hasLiveLocation
+            ? [latitude, longitude]
+            : DEFAULT_CENTER
+        }
+        zoom={hasLiveLocation ? 16 : 14}
         scrollWheelZoom={true}
-        className="shareway-map"
+        style={{
+          width: "100%",
+          height: "100%",
+          minHeight: "400px"
+        }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <MapClickHandler onMapClick={handleMapClick} />
+        <MapUpdater driverLocation={driverLocation} />
 
-        <MapViewportTracker
-          onViewportChange={handleViewportChange}
-          fullscreen={fullscreen}
-        />
+        <MapClickHandler onLocationSelect={onLocationSelect} />
 
-        {isTracking && (
+        {/* Actual live driver location */}
+        {role === "driver" && hasLiveLocation && (
           <>
-            {driverLocation && (
-              <Marker
-                position={driverLocation}
-                icon={driverIcon}
-              >
-                <Popup>Driver's current location</Popup>
-              </Marker>
-            )}
+            <Marker
+              position={[latitude, longitude]}
+              icon={driverIcon}
+            >
+              <Popup>
+                <strong>Your live location</strong>
+                <br />
+                Latitude: {latitude.toFixed(6)}
+                <br />
+                Longitude: {longitude.toFixed(6)}
+                <br />
+                {accuracy > 0 && (
+                  <>Accuracy: approximately {Math.round(accuracy)} metres</>
+                )}
+              </Popup>
+            </Marker>
 
-            {pickupLocation && (
-              <Marker
-                position={pickupLocation}
-                icon={passengerIcon}
-              >
-                <Popup>Passenger pickup location</Popup>
-              </Marker>
-            )}
-
-            {destinationLocation && (
-              <Marker
-                position={destinationLocation}
-                icon={destinationIcon}
-              >
-                <Popup>Passenger destination</Popup>
-              </Marker>
-            )}
-
-            {driverLocation && pickupLocation && (
-              <Polyline
-                positions={[
-                  driverLocation,
-                  pickupLocation,
-                ]}
+            {accuracy > 0 && (
+              <Circle
+                center={[latitude, longitude]}
+                radius={accuracy}
                 pathOptions={{
-                  color: "#16845b",
-                  weight: 5,
-                  opacity: 0.8,
+                  color: "#f97316",
+                  fillColor: "#fb923c",
+                  fillOpacity: 0.12,
+                  weight: 2
                 }}
               />
             )}
           </>
         )}
 
-        {!isTracking && !isDriver && (
-          <>
-            {selectedVehicle ? (
-              selectedVehiclePosition && (
-                <Marker
-                  position={selectedVehiclePosition}
-                  icon={driverIcon}
-                >
-                  <Popup>
-                    <strong>{selectedVehicle.name}</strong>
-                    <br />
-                    Driver: {selectedVehicle.driver}
-                    <br />
-                    <strong>Selected ride</strong>
-                  </Popup>
-                </Marker>
-              )
-            ) : (
-              demoDrivers.map((driver, index) => (
-                <Marker
-                  key={index}
-                  position={driver.position}
-                  icon={driverIcon}
-                >
-                  <Popup>
-                    {driver.name} · Demo location
-                  </Popup>
-                </Marker>
-              ))
-            )}
+        {/* Show passenger requests when they have pickup coordinates */}
+        {Array.isArray(requests) &&
+          requests.map((request, index) => {
+            const requestLat = Number(
+              request.latitude ??
+              request.pickup_latitude ??
+              request.pickupLocation?.latitude ??
+              request.pickup?.lat
+            );
 
-            <Marker
-              position={[22.3072, 73.1812]}
-              icon={passengerIcon}
-            >
-              <Popup>Pickup point · Demo</Popup>
-            </Marker>
+            const requestLng = Number(
+              request.longitude ??
+              request.pickup_longitude ??
+              request.pickupLocation?.longitude ??
+              request.pickup?.lng
+            );
 
-            <Marker
-              position={[22.3200, 73.1950]}
-              icon={destinationIcon}
-            >
-              <Popup>Destination · Demo</Popup>
-            </Marker>
+            if (
+              !Number.isFinite(requestLat) ||
+              !Number.isFinite(requestLng)
+            ) {
+              return null;
+            }
 
-            <Polyline
-              positions={[
-                [22.3072, 73.1812],
-                [22.3200, 73.1950],
-              ]}
-              pathOptions={{
-                color: "#16845b",
-                weight: 5,
-                opacity: 0.8,
-                dashArray: "10 10",
-              }}
-            />
-          </>
-        )}
-
-        {isDriver && (
-          <>
-            <Marker position={center} icon={driverIcon}>
-              <Popup>Your current demo location</Popup>
-            </Marker>
-
-            <Circle
-              center={center}
-              radius={1200}
-              pathOptions={{
-                color: "#e28a36",
-                fillColor: "#e28a36",
-                fillOpacity: 0.08,
-              }}
-            />
-
-            {nearbyRequests.map((request) => (
+            return (
               <Marker
-                key={request.id}
-                position={request.position}
-                icon={passengerIcon}
+                key={request._id || request.id || index}
+                position={[requestLat, requestLng]}
               >
                 <Popup>
-                  <div className="shareway-request-popup">
-                    <span className="shareway-popup-tag">
-                      NEW RIDE REQUEST
-                    </span>
-
-                    <h3>{request.name || "Passenger"}</h3>
-
-                    <div className="shareway-popup-route">
-                      <p>
-                        <strong>Pickup:</strong>{" "}
-                        {request.pickup || "Not provided"}
-                      </p>
-
-                      <p>
-                        <strong>Destination:</strong>{" "}
-                        {request.destination || "Not provided"}
-                      </p>
+                  <strong>Passenger Request</strong>
+                  <br />
+                  {request.passenger_name || request.name || "Passenger"}
+                  <br />
+                  {request.pickup || request.pickup_location || ""}
+                  {onAcceptRequest && (
+                    <div style={{ marginTop: "8px" }}>
+                      <button
+                        onClick={() =>
+                          onAcceptRequest(request._id || request.id)
+                        }
+                      >
+                        Accept Request
+                      </button>
                     </div>
-
-                    <div className="shareway-popup-details">
-                      <span>
-                        👥 {request.seats ?? request.passengers ?? 1} passenger(s)
-                      </span>
-
-                      <strong>₹{request.fare ?? 0}</strong>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="shareway-popup-accept"
-                      onClick={() =>
-                        onAcceptRequest?.(request.id)
-                      }
-                      disabled={!onAcceptRequest}
-                    >
-                      Accept Request
-                    </button>
-                  </div>
+                  )}
                 </Popup>
               </Marker>
-            ))}
-          </>
-        )}
-
-        {selectedLocation && !isTracking && (
-          <Marker
-            position={selectedLocation}
-            icon={destinationIcon}
-          >
-            <Popup>Selected map location</Popup>
-          </Marker>
-        )}
+            );
+          })}
       </MapContainer>
 
-      <div className="map-instruction">
-        {isTracking
-          ? "Track the driver's position and passenger pickup location"
-          : isDriver
-            ? "Zoom in and select a passenger marker to view the ride request"
-            : "Click anywhere on the map to select a location"}
+      {/* GPS status */}
+      <div
+        style={{
+          position: "absolute",
+          top: "14px",
+          left: "14px",
+          zIndex: 1000,
+          background: "white",
+          padding: "9px 13px",
+          borderRadius: "9px",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+          fontSize: "13px",
+          fontWeight: 600,
+          color: hasLiveLocation ? "#15803d" : "#b45309"
+        }}
+      >
+        {hasLiveLocation ? "● Live GPS location" : "● Waiting for GPS"}
       </div>
     </div>
   );

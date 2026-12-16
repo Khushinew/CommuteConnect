@@ -4,22 +4,39 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+# Database
 from database import connect_database, client, database
-from routes.profile import router as profile_router
 
+# Existing routers
+from routes.profile import router as profile_router
 from routes.login import router as login_router
 from routes.registration import router as registration_router
 from routes.passenger_requests import router as passenger_router
 from routes.driver_journey import router as driver_router
 from routes.matches import router as matches_router
 
+# Driver live GPS router
+from routes.driver_location import router as driver_location_router
+
+
+# -----------------------------------------
+# DATABASE LIFECYCLE
+# -----------------------------------------
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     connect_database()
-    yield
-    client.close()
+    print("ShareWay database connection initialized!")
 
+    yield
+
+    client.close()
+    print("MongoDB connection closed.")
+
+
+# -----------------------------------------
+# FASTAPI APPLICATION
+# -----------------------------------------
 
 app = FastAPI(
     title="ShareWay API",
@@ -29,7 +46,10 @@ app = FastAPI(
 )
 
 
-# CORS Configuration
+# -----------------------------------------
+# CORS CONFIGURATION
+# -----------------------------------------
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -42,7 +62,10 @@ app.add_middleware(
 )
 
 
-# Register API Routers
+# -----------------------------------------
+# REGISTER API ROUTERS
+# -----------------------------------------
+
 app.include_router(registration_router)
 app.include_router(login_router)
 app.include_router(passenger_router)
@@ -50,12 +73,25 @@ app.include_router(driver_router)
 app.include_router(matches_router)
 app.include_router(profile_router)
 
+# IMPORTANT: Register driver live location routes
+app.include_router(driver_location_router)
+
+
+# -----------------------------------------
+# HOME API
+# -----------------------------------------
+
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to ShareWay API"
+        "message": "Welcome to ShareWay API",
+        "status": "running"
     }
 
+
+# -----------------------------------------
+# HEALTH CHECK
+# -----------------------------------------
 
 @app.get("/health")
 def health_check():
@@ -63,6 +99,10 @@ def health_check():
         "status": "healthy"
     }
 
+
+# -----------------------------------------
+# DATABASE HEALTH CHECK
+# -----------------------------------------
 
 @app.get("/database-health")
 def database_health():
@@ -74,8 +114,8 @@ def database_health():
             "database": database.name
         }
 
-    except Exception as e:
+    except Exception as error:
         return {
             "status": "disconnected",
-            "error": str(e)
+            "error": str(error)
         }
