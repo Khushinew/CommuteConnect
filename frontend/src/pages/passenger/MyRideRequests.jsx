@@ -20,6 +20,32 @@ import { getActivePassengerRequest } from "../../services/passengerApi";
 
 import "./PassengerPages.css";
 
+// Format backend UTC timestamps into Indian Standard Time
+function formatDateTimeIST(dateString) {
+  if (!dateString) return "Not available";
+
+  const utcDateString = /Z$|[+-]\d{2}:\d{2}$/.test(dateString)
+    ? dateString
+    : `${dateString}Z`;
+
+  const date = new Date(utcDateString);
+
+  if (isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return date.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true
+  });
+}
+
 function formatBackendRequest(request) {
   if (!request) return null;
 
@@ -30,13 +56,14 @@ function formatBackendRequest(request) {
     from: request.pickup,
     to: request.destination,
     passengers: request.passenger_count,
-    requestedAt: request.requested_at
-      ? new Date(request.requested_at).toLocaleString()
-      : "Not available",
+
+    requestedAt: formatDateTimeIST(request.requested_at),
+
     status:
       request.status?.toLowerCase() === "accepted"
         ? "Accepted"
         : "Pending",
+
     selectedVehicle: vehicle
       ? {
           id: vehicle.id,
@@ -47,6 +74,7 @@ function formatBackendRequest(request) {
           availableSeats: vehicle.available_seats
         }
       : null,
+
     driver: request.driver || null
   };
 }

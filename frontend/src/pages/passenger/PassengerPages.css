@@ -1,5 +1,4 @@
 
-
 .passenger-page-content {
   display: block;
   width: 100%;
@@ -74,7 +73,7 @@
   position: relative;
   z-index: 1;
   margin: 12px 0 8px;
-  color: white;
+  color: #ffffff;
   font-size: clamp(27px, 3vw, 36px);
   font-weight: 900;
   letter-spacing: -1.3px;
@@ -83,7 +82,7 @@
 .passenger-page-heading h2 {
   position: relative;
   z-index: 1;
-  color: white;
+  color: #ffffff;
 }
 
 .passenger-page-heading p {
@@ -4970,4 +4969,15 @@
 .pickup-suggestions.location-suggestions::-webkit-scrollbar-thumb {
   background: #b8c9bd;
   border-radius: 10px;
+}
+
+/* FORCE PAGE HEADINGS TO WHITE */
+
+.passenger-page-heading h1,
+.passenger-page-heading h1 *,
+.passenger-page-heading h2,
+.passenger-page-heading h2 *,
+.passenger-page-heading h3,
+.passenger-page-heading h3 * {
+  color: #ffffff !important;
 }

@@ -22,6 +22,7 @@ import {
 
 import "./PassengerPages.css";
 
+// Convert backend UTC timestamps into Indian Standard Time
 function formatDateTime(value) {
   if (!value) {
     return {
@@ -30,7 +31,12 @@ function formatDateTime(value) {
     };
   }
 
-  const date = new Date(value);
+  // Backend sends UTC timestamps without a timezone suffix
+  const utcDateString = /Z$|[+-]\d{2}:\d{2}$/.test(value)
+    ? value
+    : `${value}Z`;
+
+  const date = new Date(utcDateString);
 
   if (Number.isNaN(date.getTime())) {
     return {
@@ -41,13 +47,17 @@ function formatDateTime(value) {
 
   return {
     date: date.toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
       day: "2-digit",
       month: "short",
       year: "numeric"
     }),
+
     time: date.toLocaleTimeString("en-IN", {
+      timeZone: "Asia/Kolkata",
       hour: "2-digit",
-      minute: "2-digit"
+      minute: "2-digit",
+      hour12: true
     })
   };
 }
