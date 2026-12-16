@@ -1,10 +1,10 @@
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ShareWayMap from "../components/ShareWayMap";
 import "./DriverDashboard.css";
 
-
+const API_BASE_URL = "http://127.0.0.1:8000";
 
 function DriverDashboard() {
   const navigate = useNavigate();
@@ -12,34 +12,414 @@ function DriverDashboard() {
 
   const user = location.state?.user || {};
   const userName = user.full_name || "Driver";
+  const driverId = user.shareway_id;
 
   const [activeMenu, setActiveMenu] = useState("Overview");
   const [isOnline, setIsOnline] = useState(false);
+  const [isLocationLoading, setIsLocationLoading] = useState(false);
+  const [currentCoordinates, setCurrentCoordinates] = useState(null);
   const [notice, setNotice] = useState("");
 
-  const [journeyStart, setJourneyStart] = useState(null);
-const [journeyDestination, setJourneyDestination] = useState(null);
+  const watchIdRef = useRef(null);
+  const lastLocationSentAtRef = useRef(0);
+  const locationUpdateInProgressRef = useRef(false);
+  const isMountedRef = useRef(true);
 
-const [locationToSelect, setLocationToSelect] = useState("start");
+  // -----------------------------------------
+  // GPS CLEANUP
+  // -----------------------------------------
 
-const handleJourneyLocationSelect = (coordinates) => {
-  const [latitude, longitude] = coordinates;
+  useEffect(() => {
+    isMountedRef.current = true;
 
-  const selectedLocation = {
-    name:
-      locationToSelect === "start"
-        ? "Driver starting point"
-        : "Driver destination",
-    latitude,
-    longitude,
+    return () => {
+      isMountedRef.current = false;
+
+      if (
+        watchIdRef.current !== null &&
+        navigator.geolocation
+      ) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+    };
+  }, []);
+
+  // -----------------------------------------
+  // BACKEND ERROR HANDLING
+  // -----------------------------------------
+
+  const getErrorMessage = (detail, fallback) => {
+    if (typeof detail === "string") {
+      return detail;
+    }
+
+    if (detail && typeof detail === "object") {
+      return detail.message || fallback;
+    }
+
+    return fallback;
   };
 
-  if (locationToSelect === "start") {
-    setJourneyStart(selectedLocation);
-  } else {
-    setJourneyDestination(selectedLocation);
-  }
-};
+  // -----------------------------------------
+  // UPDATE LIVE COORDINATES IN FRONTEND
+  // -----------------------------------------
+
+  const updateCurrentCoordinates = (position) => {
+    const latitude = position.coords.latitude;
+    const longitude = position.coords.longitude;
+    const accuracy = position.coords.accuracy;
+
+    setCurrentCoordinates({
+      latitude,
+      longitude,
+      accuracy,
+    });
+  };
+
+  // -----------------------------------------
+  // SEND DRIVER LOCATION TO BACKEND
+  // -----------------------------------------
+
+  const sendDriverLocation = async (position, endpoint) => {
+    const latitude = position.coords.latitude;
+    const longitude = position.coords.longitude;
+    const accuracy = position.coords.accuracy;
+
+    const response = await fetch(
+      `${API_BASE_URL}/driver-location/${endpoint}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          driver_id: driverId,
+          latitude,
+          longitude,
+          accuracy,
+        }),
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        getErrorMessage(
+          result.detail,
+          "Unable to update driver location."
+        )
+      );
+    }
+
+    return result;
+  };
+
+  // -----------------------------------------
+  // STOP GPS WATCHER
+  // -----------------------------------------
+
+  const stopGPSWatcher = () => {
+    if (
+      watchIdRef.current !== null &&
+      navigator.geolocation
+    ) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+  };
+
+  // -----------------------------------------
+  // START CONTINUOUS GPS TRACKING
+  // -----------------------------------------
+
+  const startGPSTracking = () => {
+    if (!navigator.geolocation) {
+      setNotice("Your browser does not support location tracking.");
+      return;
+    }
+
+    stopGPSWatcher();
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      async (updatedPosition) => {
+        if (!isMountedRef.current) return;
+
+        // Update the map immediately.
+        updateCurrentCoordinates(updatedPosition);
+
+        const now = Date.now();
+
+        // Send backend updates every 5 seconds.
+        if (
+          now - lastLocationSentAtRef.current < 5000
+        ) {
+          return;
+        }
+
+        // Avoid simultaneous API requests.
+        if (locationUpdateInProgressRef.current) {
+          return;
+        }
+
+        locationUpdateInProgressRef.current = true;
+
+        try {
+          await sendDriverLocation(
+            updatedPosition,
+            "update"
+          );
+
+          lastLocationSentAtRef.current = Date.now();
+        } catch (error) {
+          if (isMountedRef.current) {
+            setNotice(
+              `Location update issue: ${error.message}`
+            );
+          }
+        } finally {
+          locationUpdateInProgressRef.current = false;
+        }
+      },
+
+      (error) => {
+        if (!isMountedRef.current) return;
+
+        const messages = {
+          1: "Location permission denied. Allow location access in your browser settings.",
+          2: "Your device cannot determine your current location. Check Windows location services or Wi-Fi.",
+          3: "Location request timed out. Please try again.",
+        };
+
+        setNotice(
+          messages[error.code] ||
+          `GPS tracking error: ${error.message}`
+        );
+      },
+
+      {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 30000,
+      }
+    );
+  };
+
+  // -----------------------------------------
+  // GO ONLINE
+  // -----------------------------------------
+
+  const handleGoOnline = () => {
+    if (isLocationLoading || isOnline) return;
+
+    if (!driverId) {
+      setNotice(
+        "Driver ShareWay ID is missing. Please log in again."
+      );
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      setNotice(
+        "Your browser does not support GPS location."
+      );
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      setNotice(
+        "Location access requires HTTPS or localhost."
+      );
+      return;
+    }
+
+    setIsLocationLoading(true);
+    setNotice("Finding your current location. Please wait...");
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          // First, register the driver's actual browser location.
+          const result = await sendDriverLocation(
+            position,
+            "go-online"
+          );
+
+          if (!isMountedRef.current) return;
+
+          // Immediately show the location on the frontend.
+          updateCurrentCoordinates(position);
+
+          setIsOnline(true);
+
+          lastLocationSentAtRef.current = Date.now();
+
+          setNotice(
+            `You are online! GPS accuracy: approximately ${Math.round(
+              position.coords.accuracy
+            )} metres.`
+          );
+
+          // Start continuous location tracking.
+          startGPSTracking();
+
+        } catch (error) {
+          if (isMountedRef.current) {
+            setIsOnline(false);
+            setCurrentCoordinates(null);
+            setNotice(error.message);
+          }
+        } finally {
+          if (isMountedRef.current) {
+            setIsLocationLoading(false);
+          }
+        }
+      },
+
+      (error) => {
+        if (!isMountedRef.current) return;
+
+        const messages = {
+          1: "Location permission denied. Allow location access to go online.",
+          2: "Your current location is unavailable. Check your device location settings.",
+          3: "GPS request timed out. Please try again.",
+        };
+
+        setNotice(
+          messages[error.code] ||
+          error.message ||
+          "Unable to get your current location."
+        );
+
+        setIsLocationLoading(false);
+      },
+
+      {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 30000,
+      }
+    );
+  };
+
+  // -----------------------------------------
+  // GO OFFLINE
+  // -----------------------------------------
+
+  const handleGoOffline = async () => {
+    if (isLocationLoading) return false;
+
+    if (!driverId) {
+      setNotice(
+        "Driver ShareWay ID is missing. Please log in again."
+      );
+      return false;
+    }
+
+    setIsLocationLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/driver-location/go-offline`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            driver_id: driverId,
+          }),
+        }
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(
+            result.detail,
+            "Unable to take driver offline."
+          )
+        );
+      }
+
+      // Stop GPS tracking.
+      stopGPSWatcher();
+
+      locationUpdateInProgressRef.current = false;
+
+      setIsOnline(false);
+      setCurrentCoordinates(null);
+
+      setNotice(
+        "You are offline. Live location tracking has stopped."
+      );
+
+      return true;
+
+    } catch (error) {
+      setNotice(error.message);
+      return false;
+
+    } finally {
+      setIsLocationLoading(false);
+    }
+  };
+
+  // -----------------------------------------
+  // ONLINE / OFFLINE BUTTON
+  // -----------------------------------------
+
+  const handleOnlineToggle = () => {
+    if (isLocationLoading) return;
+
+    if (isOnline) {
+      handleGoOffline();
+    } else {
+      handleGoOnline();
+    }
+  };
+
+  // -----------------------------------------
+  // JOURNEY LOCATION SELECTION
+  // -----------------------------------------
+
+  const [journeyStart, setJourneyStart] = useState(null);
+  const [journeyDestination, setJourneyDestination] =
+    useState(null);
+
+  const [locationToSelect, setLocationToSelect] =
+    useState("start");
+
+  const handleJourneyLocationSelect = (coordinates) => {
+    const latitude = Array.isArray(coordinates)
+      ? coordinates[0]
+      : coordinates.latitude;
+
+    const longitude = Array.isArray(coordinates)
+      ? coordinates[1]
+      : coordinates.longitude;
+
+    const selectedLocation = {
+      name:
+        locationToSelect === "start"
+          ? "Driver starting point"
+          : "Driver destination",
+      latitude,
+      longitude,
+    };
+
+    if (locationToSelect === "start") {
+      setJourneyStart(selectedLocation);
+    } else {
+      setJourneyDestination(selectedLocation);
+    }
+  };
+
+  // -----------------------------------------
+  // DEMO REQUESTS
+  // -----------------------------------------
 
   const [requests, setRequests] = useState([
     {
@@ -73,13 +453,20 @@ const handleJourneyLocationSelect = (coordinates) => {
 
   const [acceptedRides, setAcceptedRides] = useState([]);
 
-  // Vehicle capacity is automatically decided by vehicle type.
+  // -----------------------------------------
+  // VEHICLE DETAILS
+  // -----------------------------------------
+
   const [vehicle, setVehicle] = useState({
-    type: "Auto Rickshaw",
-    number: "GJ 06 AB 1234",
-    capacity: 3,
+    type: user.vehicle_type || "Auto Rickshaw",
+    number: user.vehicle_number || "GJ 06 AB 1234",
+    capacity: user.passenger_capacity || 3,
     model: "Bajaj RE",
   });
+
+  // -----------------------------------------
+  // PROFILE DETAILS
+  // -----------------------------------------
 
   const [profile, setProfile] = useState({
     name: userName,
@@ -87,15 +474,25 @@ const handleJourneyLocationSelect = (coordinates) => {
     mobile: user.mobile || "+91 98765 43210",
   });
 
-  // Change password form data
+  // -----------------------------------------
+  // PASSWORD DETAILS
+  // -----------------------------------------
+
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
 
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [earningsPeriod, setEarningsPeriod] = useState("Weekly");
+  const [notificationsEnabled, setNotificationsEnabled] =
+    useState(true);
+
+  const [earningsPeriod, setEarningsPeriod] =
+    useState("Weekly");
+
+  // -----------------------------------------
+  // SIDEBAR MENU
+  // -----------------------------------------
 
   const menuItems = [
     { icon: "⌂", name: "Overview" },
@@ -106,6 +503,10 @@ const handleJourneyLocationSelect = (coordinates) => {
     { icon: "🚕", name: "Vehicle Settings" },
     { icon: "⚙", name: "Profile & Settings" },
   ];
+
+  // -----------------------------------------
+  // DEMO TRIP HISTORY
+  // -----------------------------------------
 
   const tripHistory = [
     {
@@ -146,6 +547,10 @@ const handleJourneyLocationSelect = (coordinates) => {
     },
   ];
 
+  // -----------------------------------------
+  // DEMO EARNINGS
+  // -----------------------------------------
+
   const periodEarnings = {
     Today: {
       amount: "₹850",
@@ -153,7 +558,15 @@ const handleJourneyLocationSelect = (coordinates) => {
       hours: "5.2 hrs",
       average: "₹106",
       chart: [30, 55, 40, 75, 50, 90, 65],
-      labels: ["9 AM", "10 AM", "11 AM", "12 PM", "1 PM", "2 PM", "3 PM"],
+      labels: [
+        "9 AM",
+        "10 AM",
+        "11 AM",
+        "12 PM",
+        "1 PM",
+        "2 PM",
+        "3 PM",
+      ],
     },
     Weekly: {
       amount: "₹5,450",
@@ -161,7 +574,15 @@ const handleJourneyLocationSelect = (coordinates) => {
       hours: "31 hrs",
       average: "₹130",
       chart: [45, 70, 55, 90, 65, 100, 80],
-      labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+      labels: [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun",
+      ],
     },
     Monthly: {
       amount: "₹21,800",
@@ -169,27 +590,52 @@ const handleJourneyLocationSelect = (coordinates) => {
       hours: "124 hrs",
       average: "₹130",
       chart: [50, 65, 75, 60, 90, 80, 100],
-      labels: ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5", "Week 6", "Week 7"],
+      labels: [
+        "Week 1",
+        "Week 2",
+        "Week 3",
+        "Week 4",
+        "Week 5",
+        "Week 6",
+        "Week 7",
+      ],
     },
   };
 
   const currentEarnings = periodEarnings[earningsPeriod];
 
+  // -----------------------------------------
+  // PAGE NAVIGATION
+  // -----------------------------------------
+
   const changePage = (page) => {
     setActiveMenu(page);
     setNotice("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
   };
 
+  // -----------------------------------------
+  // HANDLE RIDE REQUEST
+  // -----------------------------------------
+
   const handleRequest = (id, accepted) => {
-    const selectedRequest = requests.find((request) => request.id === id);
+    const selectedRequest = requests.find(
+      (request) => request.id === id
+    );
 
     if (!selectedRequest) return;
 
     if (accepted) {
       setAcceptedRides((previous) => [
         ...previous,
-        { ...selectedRequest, status: "Accepted" },
+        {
+          ...selectedRequest,
+          status: "Accepted",
+        },
       ]);
 
       setNotice(
@@ -204,27 +650,51 @@ const handleJourneyLocationSelect = (coordinates) => {
     );
   };
 
+  // -----------------------------------------
+  // SAVE VEHICLE
+  // -----------------------------------------
+
   const handleSaveVehicle = (event) => {
     event.preventDefault();
-    setNotice("Vehicle details saved in this demo session.");
+
+    setNotice(
+      "Vehicle details saved in this demo session."
+    );
   };
+
+  // -----------------------------------------
+  // SAVE PROFILE
+  // -----------------------------------------
 
   const handleSaveProfile = (event) => {
     event.preventDefault();
-    setNotice("Profile details saved in this demo session.");
+
+    setNotice(
+      "Profile details saved in this demo session."
+    );
   };
 
-  // Change password form validation
+  // -----------------------------------------
+  // CHANGE PASSWORD
+  // -----------------------------------------
+
   const handleChangePassword = (event) => {
     event.preventDefault();
 
     if (passwordData.newPassword.length < 8) {
-      setNotice("New password must contain at least 8 characters.");
+      setNotice(
+        "New password must contain at least 8 characters."
+      );
       return;
     }
 
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setNotice("New password and confirm password do not match.");
+    if (
+      passwordData.newPassword !==
+      passwordData.confirmPassword
+    ) {
+      setNotice(
+        "New password and confirm password do not match."
+      );
       return;
     }
 
@@ -239,8 +709,15 @@ const handleJourneyLocationSelect = (coordinates) => {
     });
   };
 
+  // -----------------------------------------
+  // REQUEST CARD
+  // -----------------------------------------
+
   const renderRequestCard = (request) => (
-    <article className="driver-request-item" key={request.id}>
+    <article
+      className="driver-request-item"
+      key={request.id}
+    >
       <div className="driver-request-top">
         <div className="driver-request-avatar">
           {request.name.charAt(0)}
@@ -248,7 +725,9 @@ const handleJourneyLocationSelect = (coordinates) => {
 
         <div>
           <h3>{request.name}</h3>
-          <p>{request.seats} passenger(s) · {request.distance}</p>
+          <p>
+            {request.seats} passenger(s) · {request.distance}
+          </p>
         </div>
 
         <strong>₹{request.fare}</strong>
@@ -290,6 +769,10 @@ const handleJourneyLocationSelect = (coordinates) => {
     </article>
   );
 
+  // -----------------------------------------
+  // OVERVIEW PAGE
+  // -----------------------------------------
+
   const renderOverview = () => (
     <>
       <section className="driver-welcome">
@@ -301,7 +784,9 @@ const handleJourneyLocationSelect = (coordinates) => {
           <h2>Welcome back, {userName}!</h2>
 
           <h1>
-            Make every<br />ride <span>count.</span>
+            Make every
+            <br />
+            ride <span>count.</span>
           </h1>
 
           <p>
@@ -315,17 +800,17 @@ const handleJourneyLocationSelect = (coordinates) => {
                 ? "driver-online-button active"
                 : "driver-online-button"
             }
-            onClick={() => {
-              setIsOnline((previous) => !previous);
-              setNotice(
-                isOnline
-                  ? "Demo online mode disabled."
-                  : "Demo online mode enabled. GPS is not connected yet."
-              );
-            }}
+            onClick={handleOnlineToggle}
+            disabled={isLocationLoading}
           >
             <span className="online-button-dot"></span>
-            {isOnline ? "Go Offline" : "Go Online"}
+
+            {isLocationLoading
+              ? "Connecting..."
+              : isOnline
+              ? "Go Offline"
+              : "Go Online"}
+
             <span>→</span>
           </button>
         </div>
@@ -334,6 +819,7 @@ const handleJourneyLocationSelect = (coordinates) => {
           <div className="driver-road"></div>
           <div className="driver-orbit"></div>
           <div className="driver-car">🚕</div>
+
           <div className="driver-art-card">
             <span>✦</span>
             Your next journey awaits
@@ -344,6 +830,7 @@ const handleJourneyLocationSelect = (coordinates) => {
       <section className="driver-stats">
         <div className="driver-stat-card">
           <div className="driver-stat-icon orange">₹</div>
+
           <div>
             <p>Today's earnings</p>
             <h2>₹850</h2>
@@ -353,6 +840,7 @@ const handleJourneyLocationSelect = (coordinates) => {
 
         <div className="driver-stat-card">
           <div className="driver-stat-icon green">⌖</div>
+
           <div>
             <p>Completed rides</p>
             <h2>08</h2>
@@ -362,6 +850,7 @@ const handleJourneyLocationSelect = (coordinates) => {
 
         <div className="driver-stat-card">
           <div className="driver-stat-icon purple">◷</div>
+
           <div>
             <p>Online hours</p>
             <h2>05.2</h2>
@@ -377,6 +866,7 @@ const handleJourneyLocationSelect = (coordinates) => {
               <span className="driver-section-kicker">
                 NEARBY OPPORTUNITIES
               </span>
+
               <h2>Ride requests</h2>
             </div>
 
@@ -388,13 +878,16 @@ const handleJourneyLocationSelect = (coordinates) => {
           {!isOnline ? (
             <div className="driver-empty-state">
               <div>🚕</div>
+
               <h3>Ready for your next ride?</h3>
-              <p>Go online to view demo ride requests.</p>
+
+              <p>
+                Go online to view demo ride requests.
+              </p>
+
               <button
-                onClick={() => {
-                  setIsOnline(true);
-                  setNotice("Demo online mode enabled.");
-                }}
+                onClick={handleOnlineToggle}
+                disabled={isLocationLoading}
               >
                 Go online →
               </button>
@@ -402,8 +895,12 @@ const handleJourneyLocationSelect = (coordinates) => {
           ) : requests.length === 0 ? (
             <div className="driver-empty-state">
               <div>✦</div>
+
               <h3>All caught up!</h3>
-              <p>There are no demo requests remaining.</p>
+
+              <p>
+                There are no demo requests remaining.
+              </p>
             </div>
           ) : (
             <div className="driver-request-list">
@@ -422,15 +919,20 @@ const handleJourneyLocationSelect = (coordinates) => {
         <div className="driver-vehicle-card">
           <div className="driver-section-heading compact">
             <div>
-              <span className="driver-section-kicker">YOUR VEHICLE</span>
+              <span className="driver-section-kicker">
+                YOUR VEHICLE
+              </span>
+
               <h2>Vehicle overview</h2>
             </div>
+
             <span className="vehicle-icon">🚕</span>
           </div>
 
           <div className="vehicle-illustration">🚖</div>
 
           <h3>{vehicle.model}</h3>
+
           <p>Your registered vehicle information.</p>
 
           <div className="vehicle-detail-row">
@@ -452,7 +954,8 @@ const handleJourneyLocationSelect = (coordinates) => {
         </div>
       </section>
 
-      {/* MAP AT THE BOTTOM - ONLY WHEN ONLINE */}
+      {/* MAP AT THE BOTTOM */}
+
       {isOnline && (
         <section className="driver-overview-map-card">
           <div className="driver-section-heading compact">
@@ -460,6 +963,7 @@ const handleJourneyLocationSelect = (coordinates) => {
               <span className="driver-section-kicker">
                 EXPLORE NEARBY
               </span>
+
               <h2>Journey map</h2>
             </div>
 
@@ -474,6 +978,7 @@ const handleJourneyLocationSelect = (coordinates) => {
           <div className="driver-overview-map">
             <ShareWayMap
               role="driver"
+              driverLocation={currentCoordinates}
               requests={requests}
               onAcceptRequest={(requestId) =>
                 handleRequest(requestId, true)
@@ -485,66 +990,88 @@ const handleJourneyLocationSelect = (coordinates) => {
     </>
   );
 
+  // -----------------------------------------
+  // JOURNEY MAP PAGE
+  // -----------------------------------------
+
   const renderJourneyMap = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">LIVE JOURNEY SPACE</span>
+        <span className="driver-section-kicker">
+          LIVE JOURNEY SPACE
+        </span>
+
         <h2>Your journey map</h2>
+
         <p>
-          Explore your driving area and view the map preview.
-          Live GPS tracking will be connected later.
+          Your browser GPS location is shared while you are online.
         </p>
       </div>
 
       <div className="driver-journey-status">
         <div>
-          <span className={isOnline ? "status-dot online" : "status-dot"}></span>
-          <strong>{isOnline ? "You are online" : "You are offline"}</strong>
+          <span
+            className={
+              isOnline
+                ? "status-dot online"
+                : "status-dot"
+            }
+          ></span>
+
+          <strong>
+            {isOnline
+              ? "You are online"
+              : "You are offline"}
+          </strong>
+
           <p>
             {isOnline
-              ? "You can receive demo ride requests."
+              ? "Your current GPS location is being shared."
               : "Go online to become available for rides."}
           </p>
         </div>
 
         <button
           className="driver-primary-button"
-          onClick={() => {
-            setIsOnline((previous) => !previous);
-            setNotice(
-              isOnline
-                ? "Demo online mode disabled."
-                : "Demo online mode enabled."
-            );
-          }}
+          onClick={handleOnlineToggle}
+          disabled={isLocationLoading}
         >
-          {isOnline ? "Go Offline" : "Go Online"}
+          {isLocationLoading
+            ? "Connecting..."
+            : isOnline
+            ? "Go Offline"
+            : "Go Online"}
         </button>
       </div>
 
-      {/* SHOW MAP ONLY WHEN ONLINE */}
+      {/* LIVE GPS MAP */}
+
       {isOnline ? (
         <div className="driver-map-frame driver-full-map">
           <ShareWayMap
             role="driver"
+            driverLocation={currentCoordinates}
             requests={requests}
             onAcceptRequest={(requestId) =>
               handleRequest(requestId, true)
             }
+            onLocationSelect={handleJourneyLocationSelect}
           />
         </div>
       ) : (
         <div className="driver-empty-state driver-large-empty">
           <div>🚕</div>
+
           <h3>You are currently offline</h3>
+
           <p>
-            Go online to view your journey map and nearby passenger requests.
+            Go online to view your journey map and nearby
+            passenger requests.
           </p>
+
           <button
-            onClick={() => {
-              setIsOnline(true);
-              setNotice("Demo online mode enabled.");
-            }}
+            onClick={handleOnlineToggle}
+            disabled={isLocationLoading}
           >
             Go online →
           </button>
@@ -554,30 +1081,56 @@ const handleJourneyLocationSelect = (coordinates) => {
       <div className="driver-info-grid">
         <div className="driver-info-card">
           <span>⌖</span>
+
           <h3>Current location</h3>
-          <p>GPS location will appear after permission is enabled.</p>
+
+          <p>
+            {currentCoordinates
+              ? `${currentCoordinates.latitude.toFixed(6)}, ${currentCoordinates.longitude.toFixed(6)} (±${Math.round(
+                  currentCoordinates.accuracy || 0
+                )} m)`
+              : "Go online and allow location permission to see your GPS coordinates."}
+          </p>
         </div>
 
         <div className="driver-info-card">
           <span>↗</span>
+
           <h3>Route tracking</h3>
-          <p>Route tracking will be available after backend integration.</p>
+
+          <p>
+            Your GPS coordinates are sent to the ShareWay backend
+            while you are online.
+          </p>
         </div>
 
         <div className="driver-info-card">
           <span>♧</span>
+
           <h3>Passenger stops</h3>
-          <p>Accepted passenger pickup and drop-off points will appear here.</p>
+
+          <p>
+            Accepted passenger pickup and drop-off points will
+            appear here after backend integration.
+          </p>
         </div>
       </div>
     </section>
   );
 
+  // -----------------------------------------
+  // RIDE REQUESTS PAGE
+  // -----------------------------------------
+
   const renderRideRequests = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">PASSENGER CONNECTIONS</span>
+        <span className="driver-section-kicker">
+          PASSENGER CONNECTIONS
+        </span>
+
         <h2>Available ride requests</h2>
+
         <p>
           Review passenger routes and decide which requests to accept.
         </p>
@@ -588,10 +1141,12 @@ const handleJourneyLocationSelect = (coordinates) => {
           <span>New requests</span>
           <strong>{requests.length}</strong>
         </div>
+
         <div>
           <span>Accepted demo rides</span>
           <strong>{acceptedRides.length}</strong>
         </div>
+
         <div>
           <span>Driver status</span>
           <strong>{isOnline ? "Online" : "Offline"}</strong>
@@ -601,17 +1156,29 @@ const handleJourneyLocationSelect = (coordinates) => {
       {!isOnline ? (
         <div className="driver-empty-state driver-large-empty">
           <div>🚕</div>
+
           <h3>You are currently offline</h3>
-          <p>Go online to view and manage available demo requests.</p>
-          <button onClick={() => setIsOnline(true)}>
+
+          <p>
+            Go online to view and manage available demo requests.
+          </p>
+
+          <button
+            onClick={handleOnlineToggle}
+            disabled={isLocationLoading}
+          >
             Go online →
           </button>
         </div>
       ) : requests.length === 0 ? (
         <div className="driver-empty-state driver-large-empty">
           <div>✦</div>
+
           <h3>No new requests</h3>
-          <p>You've reviewed all the available demo requests.</p>
+
+          <p>
+            You've reviewed all the available demo requests.
+          </p>
         </div>
       ) : (
         <div className="driver-all-requests">
@@ -623,17 +1190,26 @@ const handleJourneyLocationSelect = (coordinates) => {
         <div className="driver-accepted-section">
           <div className="driver-section-heading">
             <div>
-              <span className="driver-section-kicker">YOUR SELECTIONS</span>
+              <span className="driver-section-kicker">
+                YOUR SELECTIONS
+              </span>
+
               <h2>Accepted demo requests</h2>
             </div>
           </div>
 
           {acceptedRides.map((ride) => (
-            <div className="driver-accepted-item" key={ride.id}>
+            <div
+              className="driver-accepted-item"
+              key={ride.id}
+            >
               <div>
                 <strong>{ride.name}</strong>
-                <p>{ride.pickup} → {ride.destination}</p>
+                <p>
+                  {ride.pickup} → {ride.destination}
+                </p>
               </div>
+
               <span>Accepted</span>
             </div>
           ))}
@@ -642,12 +1218,22 @@ const handleJourneyLocationSelect = (coordinates) => {
     </section>
   );
 
+  // -----------------------------------------
+  // TRIP HISTORY PAGE
+  // -----------------------------------------
+
   const renderTripHistory = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">YOUR PAST JOURNEYS</span>
+        <span className="driver-section-kicker">
+          YOUR PAST JOURNEYS
+        </span>
+
         <h2>Trip history</h2>
-        <p>Review your previous rides and their fare details.</p>
+
+        <p>
+          Review your previous rides and their fare details.
+        </p>
       </div>
 
       <div className="driver-request-summary">
@@ -655,10 +1241,12 @@ const handleJourneyLocationSelect = (coordinates) => {
           <span>Total demo trips</span>
           <strong>42</strong>
         </div>
+
         <div>
           <span>Completed</span>
           <strong>38</strong>
         </div>
+
         <div>
           <span>Cancelled</span>
           <strong>04</strong>
@@ -668,10 +1256,16 @@ const handleJourneyLocationSelect = (coordinates) => {
       <div className="driver-table-card">
         <div className="driver-section-heading compact">
           <div>
-            <span className="driver-section-kicker">RECENT ACTIVITY</span>
+            <span className="driver-section-kicker">
+              RECENT ACTIVITY
+            </span>
+
             <h2>Recent trips</h2>
           </div>
-          <span className="driver-request-count">DEMO DATA</span>
+
+          <span className="driver-request-count">
+            DEMO DATA
+          </span>
         </div>
 
         <div className="driver-table-scroll">
@@ -697,6 +1291,7 @@ const handleJourneyLocationSelect = (coordinates) => {
                   <td>{trip.date}</td>
                   <td>{trip.distance}</td>
                   <td>₹{trip.fare}</td>
+
                   <td>
                     <span className="driver-completed-badge">
                       {trip.status}
@@ -711,19 +1306,31 @@ const handleJourneyLocationSelect = (coordinates) => {
     </section>
   );
 
+  // -----------------------------------------
+  // EARNINGS PAGE
+  // -----------------------------------------
+
   const renderEarnings = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">YOUR INCOME OVERVIEW</span>
+        <span className="driver-section-kicker">
+          YOUR INCOME OVERVIEW
+        </span>
+
         <h2>Earnings dashboard</h2>
-        <p>Track your earnings and driving activity.</p>
+
+        <p>
+          Track your earnings and driving activity.
+        </p>
       </div>
 
       <div className="driver-earnings-tabs">
         {["Today", "Weekly", "Monthly"].map((period) => (
           <button
             key={period}
-            className={earningsPeriod === period ? "selected" : ""}
+            className={
+              earningsPeriod === period ? "selected" : ""
+            }
             onClick={() => setEarningsPeriod(period)}
           >
             {period}
@@ -733,10 +1340,17 @@ const handleJourneyLocationSelect = (coordinates) => {
 
       <div className="driver-earnings-highlight">
         <div>
-          <span>TOTAL EARNINGS · {earningsPeriod.toUpperCase()}</span>
+          <span>
+            TOTAL EARNINGS · {earningsPeriod.toUpperCase()}
+          </span>
+
           <h1>{currentEarnings.amount}</h1>
-          <p>Illustrative earnings, not actual payment data.</p>
+
+          <p>
+            Illustrative earnings, not actual payment data.
+          </p>
         </div>
+
         <div className="driver-earnings-symbol">₹</div>
       </div>
 
@@ -763,15 +1377,24 @@ const handleJourneyLocationSelect = (coordinates) => {
       <div className="driver-chart-card">
         <div className="driver-section-heading compact">
           <div>
-            <span className="driver-section-kicker">EARNINGS ACTIVITY</span>
+            <span className="driver-section-kicker">
+              EARNINGS ACTIVITY
+            </span>
+
             <h2>{earningsPeriod} performance</h2>
           </div>
-          <span className="driver-request-count">DEMO CHART</span>
+
+          <span className="driver-request-count">
+            DEMO CHART
+          </span>
         </div>
 
         <div className="driver-bar-chart">
           {currentEarnings.chart.map((value, index) => (
-            <div className="driver-chart-column" key={index}>
+            <div
+              className="driver-chart-column"
+              key={index}
+            >
               <div className="driver-bar-track">
                 <div
                   className="driver-bar"
@@ -779,6 +1402,7 @@ const handleJourneyLocationSelect = (coordinates) => {
                   title={`${value}% activity`}
                 ></div>
               </div>
+
               <span>{currentEarnings.labels[index]}</span>
             </div>
           ))}
@@ -787,40 +1411,67 @@ const handleJourneyLocationSelect = (coordinates) => {
 
       <div className="driver-info-card driver-fare-note">
         <span>ⓘ</span>
+
         <div>
           <h3>How ShareWay fares work</h3>
+
           <p>
-            Each passenger's fare is calculated according to their own
-            road distance, rather than dividing the total fare equally.
-            Actual earnings will be shown after payment integration.
+            Each passenger's fare is calculated according to their
+            own road distance, rather than dividing the total fare
+            equally. Actual earnings will be shown after payment
+            integration.
           </p>
         </div>
       </div>
     </section>
   );
 
+  // -----------------------------------------
+  // VEHICLE SETTINGS PAGE
+  // -----------------------------------------
+
   const renderVehicleSettings = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">YOUR RIDE PARTNER PROFILE</span>
+        <span className="driver-section-kicker">
+          YOUR RIDE PARTNER PROFILE
+        </span>
+
         <h2>Vehicle settings</h2>
-        <p>View and update your registered vehicle information.</p>
+
+        <p>
+          View and update your registered vehicle information.
+        </p>
       </div>
 
       <div className="driver-vehicle-layout">
         <div className="driver-vehicle-preview">
-          <div className="vehicle-illustration large">🚕</div>
-          <span className="driver-section-kicker">REGISTERED VEHICLE</span>
+          <div className="vehicle-illustration large">
+            🚕
+          </div>
+
+          <span className="driver-section-kicker">
+            REGISTERED VEHICLE
+          </span>
+
           <h2>{vehicle.model}</h2>
           <p>{vehicle.number}</p>
-          <div className="driver-vehicle-tag">{vehicle.type}</div>
+
+          <div className="driver-vehicle-tag">
+            {vehicle.type}
+          </div>
         </div>
 
-        <form className="driver-form-card" onSubmit={handleSaveVehicle}>
+        <form
+          className="driver-form-card"
+          onSubmit={handleSaveVehicle}
+        >
           <h2>Vehicle information</h2>
+
           <p>Update your vehicle details below.</p>
 
           <label>Vehicle type</label>
+
           <select
             value={vehicle.type}
             onChange={(event) => {
@@ -829,7 +1480,8 @@ const handleJourneyLocationSelect = (coordinates) => {
               setVehicle({
                 ...vehicle,
                 type: selectedType,
-                capacity: selectedType === "Auto Rickshaw" ? 3 : 4,
+                capacity:
+                  selectedType === "Auto Rickshaw" ? 3 : 4,
               });
             }}
           >
@@ -838,24 +1490,35 @@ const handleJourneyLocationSelect = (coordinates) => {
           </select>
 
           <label>Vehicle model</label>
+
           <input
             value={vehicle.model}
             onChange={(event) =>
-              setVehicle({ ...vehicle, model: event.target.value })
+              setVehicle({
+                ...vehicle,
+                model: event.target.value,
+              })
             }
             required
           />
 
           <label>Registration number</label>
+
           <input
             value={vehicle.number}
             onChange={(event) =>
-              setVehicle({ ...vehicle, number: event.target.value })
+              setVehicle({
+                ...vehicle,
+                number: event.target.value,
+              })
             }
             required
           />
 
-          <button type="submit" className="driver-primary-button">
+          <button
+            type="submit"
+            className="driver-primary-button"
+          >
             Save vehicle details →
           </button>
         </form>
@@ -863,12 +1526,22 @@ const handleJourneyLocationSelect = (coordinates) => {
     </section>
   );
 
+  // -----------------------------------------
+  // PROFILE AND SETTINGS PAGE
+  // -----------------------------------------
+
   const renderProfileSettings = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">YOUR ACCOUNT</span>
+        <span className="driver-section-kicker">
+          YOUR ACCOUNT
+        </span>
+
         <h2>Profile & settings</h2>
-        <p>Manage your personal details and dashboard preferences.</p>
+
+        <p>
+          Manage your personal details and dashboard preferences.
+        </p>
       </div>
 
       <div className="driver-profile-layout">
@@ -876,59 +1549,86 @@ const handleJourneyLocationSelect = (coordinates) => {
           <div className="driver-profile-large-avatar">
             {profile.name.charAt(0).toUpperCase()}
           </div>
+
           <h2>{profile.name}</h2>
+
           <p>ShareWay ride partner</p>
+
           <span>Driver account</span>
         </div>
 
-        <form className="driver-form-card" onSubmit={handleSaveProfile}>
+        <form
+          className="driver-form-card"
+          onSubmit={handleSaveProfile}
+        >
           <h2>Personal information</h2>
-          <p>Update the details displayed on your profile.</p>
+
+          <p>
+            Update the details displayed on your profile.
+          </p>
 
           <label>Full name</label>
+
           <input
             value={profile.name}
             onChange={(event) =>
-              setProfile({ ...profile, name: event.target.value })
+              setProfile({
+                ...profile,
+                name: event.target.value,
+              })
             }
             required
           />
 
           <label>Email address</label>
+
           <input
             type="email"
             value={profile.email}
             onChange={(event) =>
-              setProfile({ ...profile, email: event.target.value })
+              setProfile({
+                ...profile,
+                email: event.target.value,
+              })
             }
             required
           />
 
           <label>Mobile number</label>
+
           <input
             value={profile.mobile}
             onChange={(event) =>
-              setProfile({ ...profile, mobile: event.target.value })
+              setProfile({
+                ...profile,
+                mobile: event.target.value,
+              })
             }
             required
           />
 
-          <button type="submit" className="driver-primary-button">
+          <button
+            type="submit"
+            className="driver-primary-button"
+          >
             Save profile →
           </button>
         </form>
       </div>
 
       {/* PASSWORD, NOTIFICATIONS AND LOGOUT */}
-      <div className="driver-settings-layout">
 
-        {/* CHANGE PASSWORD */}
+      <div className="driver-settings-layout">
         <div className="driver-form-card driver-password-card">
           <h2>Change Password</h2>
-          <p>Update your password to keep your account secure.</p>
+
+          <p>
+            Update your password to keep your account secure.
+          </p>
 
           <form onSubmit={handleChangePassword}>
             <label>Current Password</label>
+
             <input
               type="password"
               placeholder="Enter current password"
@@ -943,6 +1643,7 @@ const handleJourneyLocationSelect = (coordinates) => {
             />
 
             <label>New Password</label>
+
             <input
               type="password"
               placeholder="Enter new password"
@@ -958,6 +1659,7 @@ const handleJourneyLocationSelect = (coordinates) => {
             />
 
             <label>Confirm New Password</label>
+
             <input
               type="password"
               placeholder="Confirm new password"
@@ -972,21 +1674,26 @@ const handleJourneyLocationSelect = (coordinates) => {
               required
             />
 
-            <button type="submit" className="driver-primary-button">
+            <button
+              type="submit"
+              className="driver-primary-button"
+            >
               Update Password →
             </button>
           </form>
         </div>
 
-        {/* NOTIFICATIONS AND LOGOUT */}
         <div className="driver-settings-side">
-
           <div className="driver-settings-card">
             <div>
               <span className="driver-settings-icon">♧</span>
+
               <div>
                 <h3>Notifications</h3>
-                <p>Receive updates about new ride requests.</p>
+
+                <p>
+                  Receive updates about new ride requests.
+                </p>
               </div>
             </div>
 
@@ -998,7 +1705,9 @@ const handleJourneyLocationSelect = (coordinates) => {
                   : "driver-toggle"
               }
               onClick={() =>
-                setNotificationsEnabled((previous) => !previous)
+                setNotificationsEnabled(
+                  (previous) => !previous
+                )
               }
               aria-label="Toggle notifications"
               aria-pressed={notificationsEnabled}
@@ -1010,57 +1719,93 @@ const handleJourneyLocationSelect = (coordinates) => {
           <div className="driver-settings-card">
             <div>
               <span className="driver-settings-icon">↪</span>
+
               <div>
                 <h3>Log out</h3>
-                <p>Leave your current ShareWay driver session.</p>
+
+                <p>
+                  Leave your current ShareWay driver session.
+                </p>
               </div>
             </div>
 
             <button
               className="driver-secondary-button"
-              onClick={() => navigate("/login")}
+              onClick={handleLogout}
             >
               Log out
             </button>
           </div>
-
         </div>
       </div>
-
     </section>
   );
+
+  // -----------------------------------------
+  // ACTIVE PAGE ROUTING
+  // -----------------------------------------
 
   const renderActivePage = () => {
     switch (activeMenu) {
       case "Journey Map":
         return renderJourneyMap();
+
       case "Ride Requests":
         return renderRideRequests();
+
       case "Trip History":
         return renderTripHistory();
+
       case "Earnings":
         return renderEarnings();
+
       case "Vehicle Settings":
         return renderVehicleSettings();
+
       case "Profile & Settings":
         return renderProfileSettings();
+
       default:
         return renderOverview();
     }
   };
+
+  // -----------------------------------------
+  // LOGOUT HANDLER
+  // -----------------------------------------
+
+  const handleLogout = async () => {
+    if (isLocationLoading) return;
+
+    if (isOnline) {
+      const wentOffline = await handleGoOffline();
+
+      if (!wentOffline) return;
+    }
+
+    navigate("/login");
+  };
+
+  // -----------------------------------------
+  // MAIN DASHBOARD UI
+  // -----------------------------------------
 
   return (
     <div className="driver-dashboard">
       <aside className="driver-sidebar">
         <div className="driver-brand">
           <div className="driver-brand-icon">S</div>
-          <span>Share<span>Way</span></span>
+
+          <span>
+            Share<span>Way</span>
+          </span>
         </div>
 
         <div className="driver-profile">
           <div className="driver-avatar">
             {userName.charAt(0).toUpperCase()}
           </div>
+
           <div>
             <h3>{userName}</h3>
             <p>Ride partner</p>
@@ -1080,7 +1825,10 @@ const handleJourneyLocationSelect = (coordinates) => {
               }
               onClick={() => changePage(item.name)}
             >
-              <span className="driver-nav-icon">{item.icon}</span>
+              <span className="driver-nav-icon">
+                {item.icon}
+              </span>
+
               {item.name}
             </button>
           ))}
@@ -1089,13 +1837,18 @@ const handleJourneyLocationSelect = (coordinates) => {
         <div className="driver-sidebar-bottom">
           <div className="driver-support-card">
             <span>✦</span>
+
             <h4>Drive with confidence</h4>
-            <p>Your journey matters. Stay connected with ShareWay.</p>
+
+            <p>
+              Your journey matters. Stay connected with ShareWay.
+            </p>
           </div>
 
           <button
             className="driver-logout"
-            onClick={() => navigate("/login")}
+            onClick={handleLogout}
+            disabled={isLocationLoading}
           >
             ↪ Log out
           </button>
@@ -1108,6 +1861,7 @@ const handleJourneyLocationSelect = (coordinates) => {
             <p className="driver-breadcrumb">
               ShareWay / {activeMenu}
             </p>
+
             <h2>{activeMenu}</h2>
           </div>
 
@@ -1115,10 +1869,15 @@ const handleJourneyLocationSelect = (coordinates) => {
             <div className="driver-status-pill">
               <span
                 className={
-                  isOnline ? "status-dot online" : "status-dot"
+                  isOnline
+                    ? "status-dot online"
+                    : "status-dot"
                 }
               ></span>
-              {isOnline ? "You're online" : "You're offline"}
+
+              {isOnline
+                ? "You're online"
+                : "You're offline"}
             </div>
 
             <button
@@ -1136,6 +1895,7 @@ const handleJourneyLocationSelect = (coordinates) => {
         {notice && (
           <div className="driver-notice">
             {notice}
+
             <button
               className="driver-notice-close"
               onClick={() => setNotice("")}
