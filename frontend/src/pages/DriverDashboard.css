@@ -2849,3 +2849,30 @@
     min-height: 110px !important;
   }
 }
+/* Trip History Status Badges */
+
+.driver-accepted-badge,
+.driver-rejected-badge,
+.driver-cancelled-badge {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.driver-accepted-badge {
+  background: #e6f5eb;
+  color: #23834a;
+}
+
+.driver-rejected-badge {
+  background: #fff0e8;
+  color: #d65a2b;
+}
+
+.driver-cancelled-badge {
+  background: #ffe8e8;
+  color: #c03939;
+}

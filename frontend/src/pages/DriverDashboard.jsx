@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import ShareWayMap from "../components/ShareWayMap";
@@ -300,25 +299,62 @@ function DriverDashboard() {
       const journeys = data.journeys || [];
 
       if (isMountedRef.current) {
+        // Only accepted rides remain in the active-rides section.
         setAcceptedRides(
-          journeys.filter((ride) => ride.status === "accepted")
+          journeys.filter(
+            (ride) =>
+              ride.status === "accepted" &&
+              ride.driver_history_status !== "cancelled_by_passenger"
+          )
         );
 
-        setTripHistory(
-          journeys
-            .filter((ride) => ride.status === "completed")
-            .map((ride) => ({
-              id: ride._id,
-              passenger: getPassengerName(ride),
-              route: `${formatLocation(ride.pickup)} → ${formatLocation(ride.destination)}`,
-              date: ride.completed_at
-                ? new Date(ride.completed_at).toLocaleDateString()
-                : "—",
-              distance: "—",
-              fare: ride.selected_vehicle?.fare ?? 0,
-              status: "Completed",
-            }))
-        );
+        // Include completed, rejected, and passenger-cancelled requests
+        // in the existing Trip History page.
+        const historyItems = journeys.map((ride) => {
+          let historyStatus = ride.driver_history_status;
+
+          // Fallback for older API responses.
+          if (!historyStatus) {
+            if (ride.status === "completed") historyStatus = "completed";
+            else if (ride.status === "accepted") historyStatus = "accepted";
+            else if (
+              ride.status === "cancelled" ||
+              ride.status === "cancelled_by_passenger"
+            ) {
+              historyStatus = "cancelled_by_passenger";
+            } else if ((ride.rejected_by || []).includes(driverId)) {
+              historyStatus = "rejected";
+            }
+          }
+
+          const statusLabels = {
+            completed: "Completed",
+            accepted: "Accepted",
+            rejected: "Rejected by Driver",
+            cancelled_by_passenger: "Cancelled by Passenger",
+          };
+
+          const activityDate =
+            ride.completed_at ||
+            ride.cancelled_at ||
+            ride.accepted_at ||
+            ride.requested_at;
+
+          return {
+            id: ride._id,
+            passenger: getPassengerName(ride),
+            route: `${formatLocation(ride.pickup)} → ${formatLocation(ride.destination)}`,
+            date: activityDate
+              ? new Date(activityDate).toLocaleDateString()
+              : "—",
+            distance: "—",
+            fare: ride.selected_vehicle?.fare ?? 0,
+            status: statusLabels[historyStatus] || "—",
+            statusKey: historyStatus,
+          };
+        }).filter((trip) => trip.statusKey);
+
+        setTripHistory(historyItems);
       }
     } catch (error) {
       if (isMountedRef.current) {
@@ -662,8 +698,7 @@ function DriverDashboard() {
       setProcessingRequestId(null);
     }
   };
-
-  // -----------------------------------------
+    // -----------------------------------------
   // VEHICLE DETAILS
   // -----------------------------------------
 
@@ -1272,93 +1307,111 @@ function DriverDashboard() {
   // TRIP HISTORY PAGE
   // -----------------------------------------
 
-  const renderTripHistory = () => (
-    <section className="driver-page-content">
-      <div className="driver-page-intro">
-        <span className="driver-section-kicker">YOUR PAST JOURNEYS</span>
-        <h2>Trip history</h2>
-        <p>Review your previous completed rides and fare details.</p>
-      </div>
+  const renderTripHistory = () => {
+    const completedCount = tripHistory.filter(
+      (trip) => trip.statusKey === "completed"
+    ).length;
+    const rejectedCount = tripHistory.filter(
+      (trip) => trip.statusKey === "rejected"
+    ).length;
+    const cancelledCount = tripHistory.filter(
+      (trip) => trip.statusKey === "cancelled_by_passenger"
+    ).length;
 
-      <div className="driver-request-summary">
-        <div>
-          <span>Total completed trips</span>
-          <strong>{tripHistory.length}</strong>
+    const getStatusClass = (statusKey) => {
+      if (statusKey === "completed") return "driver-completed-badge";
+      if (statusKey === "accepted") return "driver-accepted-badge";
+      if (statusKey === "rejected") return "driver-rejected-badge";
+      if (statusKey === "cancelled_by_passenger") return "driver-cancelled-badge";
+      return "driver-completed-badge";
+    };
+
+    return (
+      <section className="driver-page-content">
+        <div className="driver-page-intro">
+          <span className="driver-section-kicker">YOUR RIDE ACTIVITY</span>
+          <h2>Trip history</h2>
+          <p>Review completed rides, rejected requests, and passenger cancellations.</p>
         </div>
 
-        <div>
-          <span>Currently accepted</span>
-          <strong>{acceptedRides.length}</strong>
-        </div>
-
-        <div>
-          <span>Driver status</span>
-          <strong>{isOnline ? "Online" : "Offline"}</strong>
-        </div>
-      </div>
-
-      <div className="driver-table-card">
-        <div className="driver-section-heading compact">
+        <div className="driver-request-summary">
           <div>
-            <span className="driver-section-kicker">YOUR ACTUAL ACTIVITY</span>
-            <h2>Completed trips</h2>
+            <span>Completed trips</span>
+            <strong>{completedCount}</strong>
           </div>
 
-          <span className="driver-request-count">
-            {tripHistory.length} TRIPS
-          </span>
+          <div>
+            <span>Rejected requests</span>
+            <strong>{rejectedCount}</strong>
+          </div>
+
+          <div>
+            <span>Passenger cancellations</span>
+            <strong>{cancelledCount}</strong>
+          </div>
         </div>
 
-        {isHistoryLoading ? (
-          <div className="driver-empty-state">
-            <h3>Loading trip history...</h3>
-          </div>
-        ) : tripHistory.length === 0 ? (
-          <div className="driver-empty-state">
-            <div>◷</div>
-            <h3>No completed trips yet</h3>
-            <p>Your completed rides will appear here.</p>
-          </div>
-        ) : (
-          <div className="driver-table-scroll">
-            <table className="driver-data-table">
-              <thead>
-                <tr>
-                  <th>Trip ID</th>
-                  <th>Passenger</th>
-                  <th>Route</th>
-                  <th>Date</th>
-                  <th>Distance</th>
-                  <th>Fare</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
+        <div className="driver-table-card">
+          <div className="driver-section-heading compact">
+            <div>
+              <span className="driver-section-kicker">YOUR ACTUAL ACTIVITY</span>
+              <h2>All ride activity</h2>
+            </div>
 
-              <tbody>
-                {tripHistory.map((trip) => (
-                  <tr key={trip.id}>
-                    <td>{trip.id}</td>
-                    <td>{trip.passenger}</td>
-                    <td>{trip.route}</td>
-                    <td>{trip.date}</td>
-                    <td>{trip.distance}</td>
-                    <td>₹{trip.fare}</td>
-                    <td>
-                      <span className="driver-completed-badge">
-                        {trip.status}
-                      </span>
-                    </td>
+            <span className="driver-request-count">
+              {tripHistory.length} RECORDS
+            </span>
+          </div>
+
+          {isHistoryLoading ? (
+            <div className="driver-empty-state">
+              <h3>Loading trip history...</h3>
+            </div>
+          ) : tripHistory.length === 0 ? (
+            <div className="driver-empty-state">
+              <div>◷</div>
+              <h3>No ride activity yet</h3>
+              <p>Completed rides, rejected requests, and passenger cancellations will appear here.</p>
+            </div>
+          ) : (
+            <div className="driver-table-scroll">
+              <table className="driver-data-table">
+                <thead>
+                  <tr>
+                    <th>Request ID</th>
+                    <th>Passenger</th>
+                    <th>Route</th>
+                    <th>Date</th>
+                    <th>Distance</th>
+                    <th>Fare</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </section>
-  );
+                </thead>
 
-  // -----------------------------------------
+                <tbody>
+                  {tripHistory.map((trip) => (
+                    <tr key={trip.id}>
+                      <td>{trip.id}</td>
+                      <td>{trip.passenger}</td>
+                      <td>{trip.route}</td>
+                      <td>{trip.date}</td>
+                      <td>{trip.distance}</td>
+                      <td>₹{trip.fare}</td>
+                      <td>
+                        <span className={getStatusClass(trip.statusKey)}>
+                          {trip.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  };  // -----------------------------------------
   // EARNINGS PAGE
   // -----------------------------------------
 
