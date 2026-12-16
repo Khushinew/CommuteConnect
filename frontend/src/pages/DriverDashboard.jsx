@@ -20,10 +20,52 @@ function DriverDashboard() {
   const [currentCoordinates, setCurrentCoordinates] = useState(null);
   const [notice, setNotice] = useState("");
 
+  const [requests, setRequests] = useState([]);
+  const [acceptedRides, setAcceptedRides] = useState([]);
+  const [tripHistory, setTripHistory] = useState([]);
+
+  const [isRequestsLoading, setIsRequestsLoading] = useState(false);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [processingRequestId, setProcessingRequestId] = useState(null);
+
   const watchIdRef = useRef(null);
   const lastLocationSentAtRef = useRef(0);
   const locationUpdateInProgressRef = useRef(false);
   const isMountedRef = useRef(true);
+
+  // -----------------------------------------
+  // COMMON ERROR HANDLING
+  // -----------------------------------------
+
+  const getErrorMessage = (detail, fallback) => {
+    if (typeof detail === "string") return detail;
+
+    if (detail && typeof detail === "object") {
+      return detail.message || fallback;
+    }
+
+    return fallback;
+  };
+
+  const formatLocation = (location) => {
+    if (!location) return "Location not provided";
+
+    if (typeof location === "string") return location;
+
+    return (
+      location.name ||
+      location.address ||
+      "Location not provided"
+    );
+  };
+
+  const getPassengerName = (request) => {
+    return (
+      request.passenger_name ||
+      request.passenger_id ||
+      "Passenger"
+    );
+  };
 
   // -----------------------------------------
   // GPS CLEANUP
@@ -46,46 +88,22 @@ function DriverDashboard() {
   }, []);
 
   // -----------------------------------------
-  // BACKEND ERROR HANDLING
-  // -----------------------------------------
-
-  const getErrorMessage = (detail, fallback) => {
-    if (typeof detail === "string") {
-      return detail;
-    }
-
-    if (detail && typeof detail === "object") {
-      return detail.message || fallback;
-    }
-
-    return fallback;
-  };
-
-  // -----------------------------------------
-  // UPDATE LIVE COORDINATES IN FRONTEND
+  // UPDATE LIVE COORDINATES
   // -----------------------------------------
 
   const updateCurrentCoordinates = (position) => {
-    const latitude = position.coords.latitude;
-    const longitude = position.coords.longitude;
-    const accuracy = position.coords.accuracy;
-
     setCurrentCoordinates({
-      latitude,
-      longitude,
-      accuracy,
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+      accuracy: position.coords.accuracy,
     });
   };
 
   // -----------------------------------------
-  // SEND DRIVER LOCATION TO BACKEND
+  // SEND DRIVER LOCATION
   // -----------------------------------------
 
   const sendDriverLocation = async (position, endpoint) => {
-    const latitude = position.coords.latitude;
-    const longitude = position.coords.longitude;
-    const accuracy = position.coords.accuracy;
-
     const response = await fetch(
       `${API_BASE_URL}/driver-location/${endpoint}`,
       {
@@ -95,9 +113,9 @@ function DriverDashboard() {
         },
         body: JSON.stringify({
           driver_id: driverId,
-          latitude,
-          longitude,
-          accuracy,
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
         }),
       }
     );
@@ -131,7 +149,7 @@ function DriverDashboard() {
   };
 
   // -----------------------------------------
-  // START CONTINUOUS GPS TRACKING
+  // CONTINUOUS GPS TRACKING
   // -----------------------------------------
 
   const startGPSTracking = () => {
@@ -146,19 +164,14 @@ function DriverDashboard() {
       async (updatedPosition) => {
         if (!isMountedRef.current) return;
 
-        // Update the map immediately.
         updateCurrentCoordinates(updatedPosition);
 
         const now = Date.now();
 
-        // Send backend updates every 5 seconds.
-        if (
-          now - lastLocationSentAtRef.current < 5000
-        ) {
+        if (now - lastLocationSentAtRef.current < 5000) {
           return;
         }
 
-        // Avoid simultaneous API requests.
         if (locationUpdateInProgressRef.current) {
           return;
         }
@@ -166,17 +179,11 @@ function DriverDashboard() {
         locationUpdateInProgressRef.current = true;
 
         try {
-          await sendDriverLocation(
-            updatedPosition,
-            "update"
-          );
-
+          await sendDriverLocation(updatedPosition, "update");
           lastLocationSentAtRef.current = Date.now();
         } catch (error) {
           if (isMountedRef.current) {
-            setNotice(
-              `Location update issue: ${error.message}`
-            );
+            setNotice(`Location update issue: ${error.message}`);
           }
         } finally {
           locationUpdateInProgressRef.current = false;
@@ -188,7 +195,7 @@ function DriverDashboard() {
 
         const messages = {
           1: "Location permission denied. Allow location access in your browser settings.",
-          2: "Your device cannot determine your current location. Check Windows location services or Wi-Fi.",
+          2: "Your device cannot determine your current location.",
           3: "Location request timed out. Please try again.",
         };
 
@@ -207,6 +214,130 @@ function DriverDashboard() {
   };
 
   // -----------------------------------------
+  // LOAD AVAILABLE PASSENGER REQUESTS
+  // -----------------------------------------
+
+  const loadAvailableRequests = async (showErrors = true) => {
+    if (!driverId || !isOnline) return;
+
+    setIsRequestsLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/driver-requests/${encodeURIComponent(driverId)}/available`
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(
+            data.detail,
+            "Unable to retrieve passenger requests."
+          )
+        );
+      }
+
+      if (isMountedRef.current) {
+        setRequests(data.requests || []);
+      }
+    } catch (error) {
+      if (isMountedRef.current && showErrors) {
+        setNotice(error.message);
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsRequestsLoading(false);
+      }
+    }
+  };
+
+  // -----------------------------------------
+  // LOAD DRIVER HISTORY
+  // -----------------------------------------
+
+  const loadDriverHistory = async () => {
+    if (!driverId) return;
+
+    setIsHistoryLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/driver-requests/${encodeURIComponent(driverId)}/history`
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(
+            data.detail,
+            "Unable to retrieve driver history."
+          )
+        );
+      }
+
+      const journeys = data.journeys || [];
+
+      if (isMountedRef.current) {
+        setAcceptedRides(
+          journeys.filter((ride) => ride.status === "accepted")
+        );
+
+        setTripHistory(
+          journeys
+            .filter((ride) => ride.status === "completed")
+            .map((ride) => ({
+              id: ride._id,
+              passenger: getPassengerName(ride),
+              route: `${formatLocation(ride.pickup)} → ${formatLocation(ride.destination)}`,
+              date: ride.completed_at
+                ? new Date(ride.completed_at).toLocaleDateString()
+                : "—",
+              distance: "—",
+              fare: ride.selected_vehicle?.fare ?? 0,
+              status: "Completed",
+            }))
+        );
+      }
+    } catch (error) {
+      if (isMountedRef.current) {
+        setNotice(error.message);
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsHistoryLoading(false);
+      }
+    }
+  };
+
+  // -----------------------------------------
+  // REFRESH REQUESTS WHILE ONLINE
+  // -----------------------------------------
+
+  useEffect(() => {
+    if (!isOnline || !driverId) return;
+
+    loadAvailableRequests();
+
+    const interval = setInterval(() => {
+      loadAvailableRequests(false);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [isOnline, driverId]);
+
+  // -----------------------------------------
+  // LOAD HISTORY ON DASHBOARD OPEN
+  // -----------------------------------------
+
+  useEffect(() => {
+    if (driverId) {
+      loadDriverHistory();
+    }
+  }, [driverId]);
+
+  // -----------------------------------------
   // GO ONLINE
   // -----------------------------------------
 
@@ -214,23 +345,17 @@ function DriverDashboard() {
     if (isLocationLoading || isOnline) return;
 
     if (!driverId) {
-      setNotice(
-        "Driver ShareWay ID is missing. Please log in again."
-      );
+      setNotice("Driver ShareWay ID is missing. Please log in again.");
       return;
     }
 
     if (!navigator.geolocation) {
-      setNotice(
-        "Your browser does not support GPS location."
-      );
+      setNotice("Your browser does not support GPS location.");
       return;
     }
 
     if (!window.isSecureContext) {
-      setNotice(
-        "Location access requires HTTPS or localhost."
-      );
+      setNotice("Location access requires HTTPS or localhost.");
       return;
     }
 
@@ -240,17 +365,11 @@ function DriverDashboard() {
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         try {
-          // First, register the driver's actual browser location.
-          const result = await sendDriverLocation(
-            position,
-            "go-online"
-          );
+          await sendDriverLocation(position, "go-online");
 
           if (!isMountedRef.current) return;
 
-          // Immediately show the location on the frontend.
           updateCurrentCoordinates(position);
-
           setIsOnline(true);
 
           lastLocationSentAtRef.current = Date.now();
@@ -261,9 +380,7 @@ function DriverDashboard() {
             )} metres.`
           );
 
-          // Start continuous location tracking.
           startGPSTracking();
-
         } catch (error) {
           if (isMountedRef.current) {
             setIsOnline(false);
@@ -282,7 +399,7 @@ function DriverDashboard() {
 
         const messages = {
           1: "Location permission denied. Allow location access to go online.",
-          2: "Your current location is unavailable. Check your device location settings.",
+          2: "Your current location is unavailable. Check device location settings.",
           3: "GPS request timed out. Please try again.",
         };
 
@@ -311,9 +428,7 @@ function DriverDashboard() {
     if (isLocationLoading) return false;
 
     if (!driverId) {
-      setNotice(
-        "Driver ShareWay ID is missing. Please log in again."
-      );
+      setNotice("Driver ShareWay ID is missing.");
       return false;
     }
 
@@ -344,24 +459,22 @@ function DriverDashboard() {
         );
       }
 
-      // Stop GPS tracking.
       stopGPSWatcher();
 
       locationUpdateInProgressRef.current = false;
 
       setIsOnline(false);
       setCurrentCoordinates(null);
+      setRequests([]);
 
       setNotice(
         "You are offline. Live location tracking has stopped."
       );
 
       return true;
-
     } catch (error) {
       setNotice(error.message);
       return false;
-
     } finally {
       setIsLocationLoading(false);
     }
@@ -386,11 +499,8 @@ function DriverDashboard() {
   // -----------------------------------------
 
   const [journeyStart, setJourneyStart] = useState(null);
-  const [journeyDestination, setJourneyDestination] =
-    useState(null);
-
-  const [locationToSelect, setLocationToSelect] =
-    useState("start");
+  const [journeyDestination, setJourneyDestination] = useState(null);
+  const [locationToSelect, setLocationToSelect] = useState("start");
 
   const handleJourneyLocationSelect = (coordinates) => {
     const latitude = Array.isArray(coordinates)
@@ -418,40 +528,112 @@ function DriverDashboard() {
   };
 
   // -----------------------------------------
-  // DEMO REQUESTS
+  // ACCEPT / REJECT PASSENGER REQUEST
   // -----------------------------------------
 
-  const [requests, setRequests] = useState([
-    {
-      id: 1,
-      name: "Passenger A",
-      pickup: "Alkapuri, Vadodara",
-      destination: "Akota, Vadodara",
-      distance: "2.4 km",
-      seats: 2,
-      fare: 48,
-    },
-    {
-      id: 2,
-      name: "Passenger B",
-      pickup: "Fatehgunj, Vadodara",
-      destination: "Sayajigunj, Vadodara",
-      distance: "3.1 km",
-      seats: 1,
-      fare: 62,
-    },
-    {
-      id: 3,
-      name: "Passenger C",
-      pickup: "Manjalpur, Vadodara",
-      destination: "Akota, Vadodara",
-      distance: "4.2 km",
-      seats: 2,
-      fare: 84,
-    },
-  ]);
+  const handleRequest = async (requestId, accepted) => {
+    if (!driverId || !requestId) {
+      setNotice("Driver ID or passenger request ID is missing.");
+      return;
+    }
 
-  const [acceptedRides, setAcceptedRides] = useState([]);
+    if (!isOnline) {
+      setNotice("You must be online to manage ride requests.");
+      return;
+    }
+
+    setProcessingRequestId(requestId);
+
+    try {
+      const action = accepted ? "accept" : "reject";
+
+      const response = await fetch(
+        `${API_BASE_URL}/driver-requests/${encodeURIComponent(requestId)}/${action}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            driver_id: driverId,
+          }),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(
+            data.detail,
+            accepted
+              ? "Unable to accept this ride."
+              : "Unable to dismiss this ride."
+          )
+        );
+      }
+
+      setNotice(
+        data.message ||
+        (accepted
+          ? "Passenger request accepted successfully."
+          : "Passenger request dismissed.")
+      );
+
+      await Promise.all([
+        loadAvailableRequests(false),
+        loadDriverHistory(),
+      ]);
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setProcessingRequestId(null);
+    }
+  };
+
+  // -----------------------------------------
+  // COMPLETE ACCEPTED RIDE
+  // -----------------------------------------
+
+  const handleCompleteRide = async (requestId) => {
+    if (!driverId || !requestId) return;
+
+    setProcessingRequestId(requestId);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/driver-requests/${encodeURIComponent(requestId)}/complete`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            driver_id: driverId,
+          }),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(
+            data.detail,
+            "Unable to complete this ride."
+          )
+        );
+      }
+
+      setNotice(data.message || "Ride completed successfully.");
+
+      await loadDriverHistory();
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setProcessingRequestId(null);
+    }
+  };
 
   // -----------------------------------------
   // VEHICLE DETAILS
@@ -484,11 +666,8 @@ function DriverDashboard() {
     confirmPassword: "",
   });
 
-  const [notificationsEnabled, setNotificationsEnabled] =
-    useState(true);
-
-  const [earningsPeriod, setEarningsPeriod] =
-    useState("Weekly");
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [earningsPeriod, setEarningsPeriod] = useState("Weekly");
 
   // -----------------------------------------
   // SIDEBAR MENU
@@ -505,49 +684,6 @@ function DriverDashboard() {
   ];
 
   // -----------------------------------------
-  // DEMO TRIP HISTORY
-  // -----------------------------------------
-
-  const tripHistory = [
-    {
-      id: "SW1021",
-      passenger: "Passenger A",
-      route: "Alkapuri → Akota",
-      date: "08 Dec 2026",
-      distance: "5.2 km",
-      fare: 104,
-      status: "Completed",
-    },
-    {
-      id: "SW1020",
-      passenger: "Passenger B",
-      route: "Fatehgunj → Sayajigunj",
-      date: "08 Dec 2026",
-      distance: "3.1 km",
-      fare: 62,
-      status: "Completed",
-    },
-    {
-      id: "SW1019",
-      passenger: "Passenger C",
-      route: "Manjalpur → Akota",
-      date: "07 Dec 2026",
-      distance: "4.2 km",
-      fare: 84,
-      status: "Completed",
-    },
-    {
-      id: "SW1018",
-      passenger: "Passenger D",
-      route: "Akota → Alkapuri",
-      date: "07 Dec 2026",
-      distance: "2.8 km",
-      fare: 56,
-      status: "Completed",
-    },
-  ];
-
-  // -----------------------------------------
   // DEMO EARNINGS
   // -----------------------------------------
 
@@ -558,15 +694,7 @@ function DriverDashboard() {
       hours: "5.2 hrs",
       average: "₹106",
       chart: [30, 55, 40, 75, 50, 90, 65],
-      labels: [
-        "9 AM",
-        "10 AM",
-        "11 AM",
-        "12 PM",
-        "1 PM",
-        "2 PM",
-        "3 PM",
-      ],
+      labels: ["9 AM", "10 AM", "11 AM", "12 PM", "1 PM", "2 PM", "3 PM"],
     },
     Weekly: {
       amount: "₹5,450",
@@ -574,15 +702,7 @@ function DriverDashboard() {
       hours: "31 hrs",
       average: "₹130",
       chart: [45, 70, 55, 90, 65, 100, 80],
-      labels: [
-        "Mon",
-        "Tue",
-        "Wed",
-        "Thu",
-        "Fri",
-        "Sat",
-        "Sun",
-      ],
+      labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     },
     Monthly: {
       amount: "₹21,800",
@@ -590,15 +710,7 @@ function DriverDashboard() {
       hours: "124 hrs",
       average: "₹130",
       chart: [50, 65, 75, 60, 90, 80, 100],
-      labels: [
-        "Week 1",
-        "Week 2",
-        "Week 3",
-        "Week 4",
-        "Week 5",
-        "Week 6",
-        "Week 7",
-      ],
+      labels: ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5", "Week 6", "Week 7"],
     },
   };
 
@@ -616,38 +728,14 @@ function DriverDashboard() {
       top: 0,
       behavior: "smooth",
     });
-  };
 
-  // -----------------------------------------
-  // HANDLE RIDE REQUEST
-  // -----------------------------------------
-
-  const handleRequest = (id, accepted) => {
-    const selectedRequest = requests.find(
-      (request) => request.id === id
-    );
-
-    if (!selectedRequest) return;
-
-    if (accepted) {
-      setAcceptedRides((previous) => [
-        ...previous,
-        {
-          ...selectedRequest,
-          status: "Accepted",
-        },
-      ]);
-
-      setNotice(
-        `Demo ride accepted for ${selectedRequest.name}. Backend confirmation is not connected yet.`
-      );
-    } else {
-      setNotice("Demo ride request dismissed.");
+    if (page === "Trip History") {
+      loadDriverHistory();
     }
 
-    setRequests((previous) =>
-      previous.filter((request) => request.id !== id)
-    );
+    if (page === "Ride Requests" && isOnline) {
+      loadAvailableRequests();
+    }
   };
 
   // -----------------------------------------
@@ -656,10 +744,7 @@ function DriverDashboard() {
 
   const handleSaveVehicle = (event) => {
     event.preventDefault();
-
-    setNotice(
-      "Vehicle details saved in this demo session."
-    );
+    setNotice("Vehicle details saved in this demo session.");
   };
 
   // -----------------------------------------
@@ -668,10 +753,7 @@ function DriverDashboard() {
 
   const handleSaveProfile = (event) => {
     event.preventDefault();
-
-    setNotice(
-      "Profile details saved in this demo session."
-    );
+    setNotice("Profile details saved in this demo session.");
   };
 
   // -----------------------------------------
@@ -682,19 +764,12 @@ function DriverDashboard() {
     event.preventDefault();
 
     if (passwordData.newPassword.length < 8) {
-      setNotice(
-        "New password must contain at least 8 characters."
-      );
+      setNotice("New password must contain at least 8 characters.");
       return;
     }
 
-    if (
-      passwordData.newPassword !==
-      passwordData.confirmPassword
-    ) {
-      setNotice(
-        "New password and confirm password do not match."
-      );
+    if (passwordData.newPassword !== passwordData.confirmPassword) {
+      setNotice("New password and confirm password do not match.");
       return;
     }
 
@@ -713,61 +788,68 @@ function DriverDashboard() {
   // REQUEST CARD
   // -----------------------------------------
 
-  const renderRequestCard = (request) => (
-    <article
-      className="driver-request-item"
-      key={request.id}
-    >
-      <div className="driver-request-top">
-        <div className="driver-request-avatar">
-          {request.name.charAt(0)}
-        </div>
+  const renderRequestCard = (request) => {
+    const requestId = request._id || request.id;
+    const passengerName = getPassengerName(request);
+    const passengerCount = request.passenger_count || 1;
+    const pickup = formatLocation(request.pickup);
+    const destination = formatLocation(request.destination);
+    const fare = request.selected_vehicle?.fare ?? 0;
+    const isProcessing = processingRequestId === requestId;
 
-        <div>
-          <h3>{request.name}</h3>
-          <p>
-            {request.seats} passenger(s) · {request.distance}
-          </p>
-        </div>
+    return (
+      <article className="driver-request-item" key={requestId}>
+        <div className="driver-request-top">
+          <div className="driver-request-avatar">
+            {passengerName.charAt(0).toUpperCase()}
+          </div>
 
-        <strong>₹{request.fare}</strong>
-      </div>
-
-      <div className="driver-request-route">
-        <div>
-          <span className="request-pickup-dot"></span>
           <div>
-            <small>PICKUP</small>
-            <p>{request.pickup}</p>
+            <h3>{passengerName}</h3>
+            <p>{passengerCount} passenger(s)</p>
+          </div>
+
+          <strong>₹{fare}</strong>
+        </div>
+
+        <div className="driver-request-route">
+          <div>
+            <span className="request-pickup-dot"></span>
+            <div>
+              <small>PICKUP</small>
+              <p>{pickup}</p>
+            </div>
+          </div>
+
+          <div>
+            <span className="request-destination-dot"></span>
+            <div>
+              <small>DESTINATION</small>
+              <p>{destination}</p>
+            </div>
           </div>
         </div>
 
-        <div>
-          <span className="request-destination-dot"></span>
-          <div>
-            <small>DESTINATION</small>
-            <p>{request.destination}</p>
-          </div>
+        <div className="driver-request-actions">
+          <button
+            className="request-dismiss"
+            onClick={() => handleRequest(requestId, false)}
+            disabled={isProcessing}
+          >
+            {isProcessing ? "Please wait..." : "Dismiss"}
+          </button>
+
+          <button
+            className="request-accept"
+            onClick={() => handleRequest(requestId, true)}
+            disabled={isProcessing}
+          >
+            {isProcessing ? "Processing..." : "Accept ride →"}
+          </button>
         </div>
-      </div>
-
-      <div className="driver-request-actions">
-        <button
-          className="request-dismiss"
-          onClick={() => handleRequest(request.id, false)}
-        >
-          Dismiss
-        </button>
-
-        <button
-          className="request-accept"
-          onClick={() => handleRequest(request.id, true)}
-        >
-          Accept ride →
-        </button>
-      </div>
-    </article>
-  );
+      </article>
+    );
+  };
 
   // -----------------------------------------
   // OVERVIEW PAGE
@@ -795,22 +877,16 @@ function DriverDashboard() {
           </p>
 
           <button
-            className={
-              isOnline
-                ? "driver-online-button active"
-                : "driver-online-button"
-            }
+            className={isOnline ? "driver-online-button active" : "driver-online-button"}
             onClick={handleOnlineToggle}
             disabled={isLocationLoading}
           >
             <span className="online-button-dot"></span>
-
             {isLocationLoading
               ? "Connecting..."
               : isOnline
               ? "Go Offline"
               : "Go Online"}
-
             <span>→</span>
           </button>
         </div>
@@ -830,7 +906,6 @@ function DriverDashboard() {
       <section className="driver-stats">
         <div className="driver-stat-card">
           <div className="driver-stat-icon orange">₹</div>
-
           <div>
             <p>Today's earnings</p>
             <h2>₹850</h2>
@@ -840,21 +915,19 @@ function DriverDashboard() {
 
         <div className="driver-stat-card">
           <div className="driver-stat-icon green">⌖</div>
-
           <div>
             <p>Completed rides</p>
-            <h2>08</h2>
-            <span>Illustrative activity</span>
+            <h2>{tripHistory.length}</h2>
+            <span>Actual completed rides</span>
           </div>
         </div>
 
         <div className="driver-stat-card">
           <div className="driver-stat-icon purple">◷</div>
-
           <div>
-            <p>Online hours</p>
-            <h2>05.2</h2>
-            <span>Demo activity</span>
+            <p>Accepted rides</p>
+            <h2>{acceptedRides.length}</h2>
+            <span>Currently active</span>
           </div>
         </div>
       </section>
@@ -866,7 +939,6 @@ function DriverDashboard() {
               <span className="driver-section-kicker">
                 NEARBY OPPORTUNITIES
               </span>
-
               <h2>Ride requests</h2>
             </div>
 
@@ -878,12 +950,8 @@ function DriverDashboard() {
           {!isOnline ? (
             <div className="driver-empty-state">
               <div>🚕</div>
-
               <h3>Ready for your next ride?</h3>
-
-              <p>
-                Go online to view demo ride requests.
-              </p>
+              <p>Go online to view available passenger requests.</p>
 
               <button
                 onClick={handleOnlineToggle}
@@ -892,15 +960,15 @@ function DriverDashboard() {
                 Go online →
               </button>
             </div>
+          ) : isRequestsLoading && requests.length === 0 ? (
+            <div className="driver-empty-state">
+              <h3>Loading passenger requests...</h3>
+            </div>
           ) : requests.length === 0 ? (
             <div className="driver-empty-state">
               <div>✦</div>
-
               <h3>All caught up!</h3>
-
-              <p>
-                There are no demo requests remaining.
-              </p>
+              <p>There are no available passenger requests right now.</p>
             </div>
           ) : (
             <div className="driver-request-list">
@@ -919,20 +987,15 @@ function DriverDashboard() {
         <div className="driver-vehicle-card">
           <div className="driver-section-heading compact">
             <div>
-              <span className="driver-section-kicker">
-                YOUR VEHICLE
-              </span>
-
+              <span className="driver-section-kicker">YOUR VEHICLE</span>
               <h2>Vehicle overview</h2>
             </div>
-
             <span className="vehicle-icon">🚕</span>
           </div>
 
           <div className="vehicle-illustration">🚖</div>
 
           <h3>{vehicle.model}</h3>
-
           <p>Your registered vehicle information.</p>
 
           <div className="vehicle-detail-row">
@@ -954,16 +1017,11 @@ function DriverDashboard() {
         </div>
       </section>
 
-      {/* MAP AT THE BOTTOM */}
-
       {isOnline && (
         <section className="driver-overview-map-card">
           <div className="driver-section-heading compact">
             <div>
-              <span className="driver-section-kicker">
-                EXPLORE NEARBY
-              </span>
-
+              <span className="driver-section-kicker">EXPLORE NEARBY</span>
               <h2>Journey map</h2>
             </div>
 
@@ -997,33 +1055,15 @@ function DriverDashboard() {
   const renderJourneyMap = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">
-          LIVE JOURNEY SPACE
-        </span>
-
+        <span className="driver-section-kicker">LIVE JOURNEY SPACE</span>
         <h2>Your journey map</h2>
-
-        <p>
-          Your browser GPS location is shared while you are online.
-        </p>
+        <p>Your browser GPS location is shared while you are online.</p>
       </div>
 
       <div className="driver-journey-status">
         <div>
-          <span
-            className={
-              isOnline
-                ? "status-dot online"
-                : "status-dot"
-            }
-          ></span>
-
-          <strong>
-            {isOnline
-              ? "You are online"
-              : "You are offline"}
-          </strong>
-
+          <span className={isOnline ? "status-dot online" : "status-dot"}></span>
+          <strong>{isOnline ? "You are online" : "You are offline"}</strong>
           <p>
             {isOnline
               ? "Your current GPS location is being shared."
@@ -1044,8 +1084,6 @@ function DriverDashboard() {
         </button>
       </div>
 
-      {/* LIVE GPS MAP */}
-
       {isOnline ? (
         <div className="driver-map-frame driver-full-map">
           <ShareWayMap
@@ -1061,12 +1099,9 @@ function DriverDashboard() {
       ) : (
         <div className="driver-empty-state driver-large-empty">
           <div>🚕</div>
-
           <h3>You are currently offline</h3>
-
           <p>
-            Go online to view your journey map and nearby
-            passenger requests.
+            Go online to view your journey map and nearby passenger requests.
           </p>
 
           <button
@@ -1081,37 +1116,27 @@ function DriverDashboard() {
       <div className="driver-info-grid">
         <div className="driver-info-card">
           <span>⌖</span>
-
           <h3>Current location</h3>
-
           <p>
             {currentCoordinates
-              ? `${currentCoordinates.latitude.toFixed(6)}, ${currentCoordinates.longitude.toFixed(6)} (±${Math.round(
-                  currentCoordinates.accuracy || 0
-                )} m)`
+              ? `${currentCoordinates.latitude.toFixed(6)}, ${currentCoordinates.longitude.toFixed(6)} (±${Math.round(currentCoordinates.accuracy || 0)} m)`
               : "Go online and allow location permission to see your GPS coordinates."}
           </p>
         </div>
 
         <div className="driver-info-card">
           <span>↗</span>
-
           <h3>Route tracking</h3>
-
           <p>
-            Your GPS coordinates are sent to the ShareWay backend
-            while you are online.
+            Your GPS coordinates are sent to the ShareWay backend while you are online.
           </p>
         </div>
 
         <div className="driver-info-card">
           <span>♧</span>
-
           <h3>Passenger stops</h3>
-
           <p>
-            Accepted passenger pickup and drop-off points will
-            appear here after backend integration.
+            Passenger pickup and drop-off points are handled by the map integration.
           </p>
         </div>
       </div>
@@ -1125,15 +1150,9 @@ function DriverDashboard() {
   const renderRideRequests = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">
-          PASSENGER CONNECTIONS
-        </span>
-
+        <span className="driver-section-kicker">PASSENGER CONNECTIONS</span>
         <h2>Available ride requests</h2>
-
-        <p>
-          Review passenger routes and decide which requests to accept.
-        </p>
+        <p>Review passenger routes and decide which requests to accept.</p>
       </div>
 
       <div className="driver-request-summary">
@@ -1143,7 +1162,7 @@ function DriverDashboard() {
         </div>
 
         <div>
-          <span>Accepted demo rides</span>
+          <span>Accepted rides</span>
           <strong>{acceptedRides.length}</strong>
         </div>
 
@@ -1156,12 +1175,8 @@ function DriverDashboard() {
       {!isOnline ? (
         <div className="driver-empty-state driver-large-empty">
           <div>🚕</div>
-
           <h3>You are currently offline</h3>
-
-          <p>
-            Go online to view and manage available demo requests.
-          </p>
+          <p>Go online to view and manage available passenger requests.</p>
 
           <button
             onClick={handleOnlineToggle}
@@ -1170,15 +1185,15 @@ function DriverDashboard() {
             Go online →
           </button>
         </div>
+      ) : isRequestsLoading && requests.length === 0 ? (
+        <div className="driver-empty-state driver-large-empty">
+          <h3>Loading passenger requests...</h3>
+        </div>
       ) : requests.length === 0 ? (
         <div className="driver-empty-state driver-large-empty">
           <div>✦</div>
-
           <h3>No new requests</h3>
-
-          <p>
-            You've reviewed all the available demo requests.
-          </p>
+          <p>There are no available passenger requests right now.</p>
         </div>
       ) : (
         <div className="driver-all-requests">
@@ -1190,29 +1205,36 @@ function DriverDashboard() {
         <div className="driver-accepted-section">
           <div className="driver-section-heading">
             <div>
-              <span className="driver-section-kicker">
-                YOUR SELECTIONS
-              </span>
-
-              <h2>Accepted demo requests</h2>
+              <span className="driver-section-kicker">YOUR ACTIVE RIDES</span>
+              <h2>Accepted passenger requests</h2>
             </div>
           </div>
 
-          {acceptedRides.map((ride) => (
-            <div
-              className="driver-accepted-item"
-              key={ride.id}
-            >
-              <div>
-                <strong>{ride.name}</strong>
-                <p>
-                  {ride.pickup} → {ride.destination}
-                </p>
-              </div>
+          {acceptedRides.map((ride) => {
+            const rideId = ride._id;
 
-              <span>Accepted</span>
-            </div>
-          ))}
+            return (
+              <div className="driver-accepted-item" key={rideId}>
+                <div>
+                  <strong>{getPassengerName(ride)}</strong>
+                  <p>
+                    {formatLocation(ride.pickup)} → {formatLocation(ride.destination)}
+                  </p>
+                  <small>{ride.passenger_count || 1} passenger(s)</small>
+                </div>
+
+                <button
+                  className="driver-primary-button"
+                  onClick={() => handleCompleteRide(rideId)}
+                  disabled={processingRequestId === rideId}
+                >
+                  {processingRequestId === rideId
+                    ? "Updating..."
+                    : "Complete ride"}
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>
@@ -1225,83 +1247,85 @@ function DriverDashboard() {
   const renderTripHistory = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">
-          YOUR PAST JOURNEYS
-        </span>
-
+        <span className="driver-section-kicker">YOUR PAST JOURNEYS</span>
         <h2>Trip history</h2>
-
-        <p>
-          Review your previous rides and their fare details.
-        </p>
+        <p>Review your previous completed rides and fare details.</p>
       </div>
 
       <div className="driver-request-summary">
         <div>
-          <span>Total demo trips</span>
-          <strong>42</strong>
+          <span>Total completed trips</span>
+          <strong>{tripHistory.length}</strong>
         </div>
 
         <div>
-          <span>Completed</span>
-          <strong>38</strong>
+          <span>Currently accepted</span>
+          <strong>{acceptedRides.length}</strong>
         </div>
 
         <div>
-          <span>Cancelled</span>
-          <strong>04</strong>
+          <span>Driver status</span>
+          <strong>{isOnline ? "Online" : "Offline"}</strong>
         </div>
       </div>
 
       <div className="driver-table-card">
         <div className="driver-section-heading compact">
           <div>
-            <span className="driver-section-kicker">
-              RECENT ACTIVITY
-            </span>
-
-            <h2>Recent trips</h2>
+            <span className="driver-section-kicker">YOUR ACTUAL ACTIVITY</span>
+            <h2>Completed trips</h2>
           </div>
 
           <span className="driver-request-count">
-            DEMO DATA
+            {tripHistory.length} TRIPS
           </span>
         </div>
 
-        <div className="driver-table-scroll">
-          <table className="driver-data-table">
-            <thead>
-              <tr>
-                <th>Trip ID</th>
-                <th>Passenger</th>
-                <th>Route</th>
-                <th>Date</th>
-                <th>Distance</th>
-                <th>Fare</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {tripHistory.map((trip) => (
-                <tr key={trip.id}>
-                  <td>{trip.id}</td>
-                  <td>{trip.passenger}</td>
-                  <td>{trip.route}</td>
-                  <td>{trip.date}</td>
-                  <td>{trip.distance}</td>
-                  <td>₹{trip.fare}</td>
-
-                  <td>
-                    <span className="driver-completed-badge">
-                      {trip.status}
-                    </span>
-                  </td>
+        {isHistoryLoading ? (
+          <div className="driver-empty-state">
+            <h3>Loading trip history...</h3>
+          </div>
+        ) : tripHistory.length === 0 ? (
+          <div className="driver-empty-state">
+            <div>◷</div>
+            <h3>No completed trips yet</h3>
+            <p>Your completed rides will appear here.</p>
+          </div>
+        ) : (
+          <div className="driver-table-scroll">
+            <table className="driver-data-table">
+              <thead>
+                <tr>
+                  <th>Trip ID</th>
+                  <th>Passenger</th>
+                  <th>Route</th>
+                  <th>Date</th>
+                  <th>Distance</th>
+                  <th>Fare</th>
+                  <th>Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+
+              <tbody>
+                {tripHistory.map((trip) => (
+                  <tr key={trip.id}>
+                    <td>{trip.id}</td>
+                    <td>{trip.passenger}</td>
+                    <td>{trip.route}</td>
+                    <td>{trip.date}</td>
+                    <td>{trip.distance}</td>
+                    <td>₹{trip.fare}</td>
+                    <td>
+                      <span className="driver-completed-badge">
+                        {trip.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -1313,24 +1337,16 @@ function DriverDashboard() {
   const renderEarnings = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">
-          YOUR INCOME OVERVIEW
-        </span>
-
+        <span className="driver-section-kicker">YOUR INCOME OVERVIEW</span>
         <h2>Earnings dashboard</h2>
-
-        <p>
-          Track your earnings and driving activity.
-        </p>
+        <p>Track your earnings and driving activity.</p>
       </div>
 
       <div className="driver-earnings-tabs">
         {["Today", "Weekly", "Monthly"].map((period) => (
           <button
             key={period}
-            className={
-              earningsPeriod === period ? "selected" : ""
-            }
+            className={earningsPeriod === period ? "selected" : ""}
             onClick={() => setEarningsPeriod(period)}
           >
             {period}
@@ -1340,17 +1356,10 @@ function DriverDashboard() {
 
       <div className="driver-earnings-highlight">
         <div>
-          <span>
-            TOTAL EARNINGS · {earningsPeriod.toUpperCase()}
-          </span>
-
+          <span>TOTAL EARNINGS · {earningsPeriod.toUpperCase()}</span>
           <h1>{currentEarnings.amount}</h1>
-
-          <p>
-            Illustrative earnings, not actual payment data.
-          </p>
+          <p>Illustrative earnings, not actual payment data.</p>
         </div>
-
         <div className="driver-earnings-symbol">₹</div>
       </div>
 
@@ -1377,24 +1386,15 @@ function DriverDashboard() {
       <div className="driver-chart-card">
         <div className="driver-section-heading compact">
           <div>
-            <span className="driver-section-kicker">
-              EARNINGS ACTIVITY
-            </span>
-
+            <span className="driver-section-kicker">EARNINGS ACTIVITY</span>
             <h2>{earningsPeriod} performance</h2>
           </div>
-
-          <span className="driver-request-count">
-            DEMO CHART
-          </span>
+          <span className="driver-request-count">DEMO CHART</span>
         </div>
 
         <div className="driver-bar-chart">
           {currentEarnings.chart.map((value, index) => (
-            <div
-              className="driver-chart-column"
-              key={index}
-            >
+            <div className="driver-chart-column" key={index}>
               <div className="driver-bar-track">
                 <div
                   className="driver-bar"
@@ -1402,7 +1402,6 @@ function DriverDashboard() {
                   title={`${value}% activity`}
                 ></div>
               </div>
-
               <span>{currentEarnings.labels[index]}</span>
             </div>
           ))}
@@ -1411,15 +1410,12 @@ function DriverDashboard() {
 
       <div className="driver-info-card driver-fare-note">
         <span>ⓘ</span>
-
         <div>
           <h3>How ShareWay fares work</h3>
-
           <p>
-            Each passenger's fare is calculated according to their
-            own road distance, rather than dividing the total fare
-            equally. Actual earnings will be shown after payment
-            integration.
+            Each passenger's fare is calculated according to their own road distance,
+            rather than dividing the total fare equally. Actual earnings will be shown
+            after payment integration.
           </p>
         </div>
       </div>
@@ -1433,45 +1429,25 @@ function DriverDashboard() {
   const renderVehicleSettings = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">
-          YOUR RIDE PARTNER PROFILE
-        </span>
-
+        <span className="driver-section-kicker">YOUR RIDE PARTNER PROFILE</span>
         <h2>Vehicle settings</h2>
-
-        <p>
-          View and update your registered vehicle information.
-        </p>
+        <p>View and update your registered vehicle information.</p>
       </div>
 
       <div className="driver-vehicle-layout">
         <div className="driver-vehicle-preview">
-          <div className="vehicle-illustration large">
-            🚕
-          </div>
-
-          <span className="driver-section-kicker">
-            REGISTERED VEHICLE
-          </span>
-
+          <div className="vehicle-illustration large">🚕</div>
+          <span className="driver-section-kicker">REGISTERED VEHICLE</span>
           <h2>{vehicle.model}</h2>
           <p>{vehicle.number}</p>
-
-          <div className="driver-vehicle-tag">
-            {vehicle.type}
-          </div>
+          <div className="driver-vehicle-tag">{vehicle.type}</div>
         </div>
 
-        <form
-          className="driver-form-card"
-          onSubmit={handleSaveVehicle}
-        >
+        <form className="driver-form-card" onSubmit={handleSaveVehicle}>
           <h2>Vehicle information</h2>
-
           <p>Update your vehicle details below.</p>
 
           <label>Vehicle type</label>
-
           <select
             value={vehicle.type}
             onChange={(event) => {
@@ -1480,8 +1456,7 @@ function DriverDashboard() {
               setVehicle({
                 ...vehicle,
                 type: selectedType,
-                capacity:
-                  selectedType === "Auto Rickshaw" ? 3 : 4,
+                capacity: selectedType === "Auto Rickshaw" ? 3 : 4,
               });
             }}
           >
@@ -1490,35 +1465,24 @@ function DriverDashboard() {
           </select>
 
           <label>Vehicle model</label>
-
           <input
             value={vehicle.model}
             onChange={(event) =>
-              setVehicle({
-                ...vehicle,
-                model: event.target.value,
-              })
+              setVehicle({ ...vehicle, model: event.target.value })
             }
             required
           />
 
           <label>Registration number</label>
-
           <input
             value={vehicle.number}
             onChange={(event) =>
-              setVehicle({
-                ...vehicle,
-                number: event.target.value,
-              })
+              setVehicle({ ...vehicle, number: event.target.value })
             }
             required
           />
 
-          <button
-            type="submit"
-            className="driver-primary-button"
-          >
+          <button type="submit" className="driver-primary-button">
             Save vehicle details →
           </button>
         </form>
@@ -1533,15 +1497,9 @@ function DriverDashboard() {
   const renderProfileSettings = () => (
     <section className="driver-page-content">
       <div className="driver-page-intro">
-        <span className="driver-section-kicker">
-          YOUR ACCOUNT
-        </span>
-
+        <span className="driver-section-kicker">YOUR ACCOUNT</span>
         <h2>Profile & settings</h2>
-
-        <p>
-          Manage your personal details and dashboard preferences.
-        </p>
+        <p>Manage your personal details and dashboard preferences.</p>
       </div>
 
       <div className="driver-profile-layout">
@@ -1549,86 +1507,56 @@ function DriverDashboard() {
           <div className="driver-profile-large-avatar">
             {profile.name.charAt(0).toUpperCase()}
           </div>
-
           <h2>{profile.name}</h2>
-
           <p>ShareWay ride partner</p>
-
           <span>Driver account</span>
         </div>
 
-        <form
-          className="driver-form-card"
-          onSubmit={handleSaveProfile}
-        >
+        <form className="driver-form-card" onSubmit={handleSaveProfile}>
           <h2>Personal information</h2>
-
-          <p>
-            Update the details displayed on your profile.
-          </p>
+          <p>Update the details displayed on your profile.</p>
 
           <label>Full name</label>
-
           <input
             value={profile.name}
             onChange={(event) =>
-              setProfile({
-                ...profile,
-                name: event.target.value,
-              })
+              setProfile({ ...profile, name: event.target.value })
             }
             required
           />
 
           <label>Email address</label>
-
           <input
             type="email"
             value={profile.email}
             onChange={(event) =>
-              setProfile({
-                ...profile,
-                email: event.target.value,
-              })
+              setProfile({ ...profile, email: event.target.value })
             }
             required
           />
 
           <label>Mobile number</label>
-
           <input
             value={profile.mobile}
             onChange={(event) =>
-              setProfile({
-                ...profile,
-                mobile: event.target.value,
-              })
+              setProfile({ ...profile, mobile: event.target.value })
             }
             required
           />
 
-          <button
-            type="submit"
-            className="driver-primary-button"
-          >
+          <button type="submit" className="driver-primary-button">
             Save profile →
           </button>
         </form>
       </div>
 
-      {/* PASSWORD, NOTIFICATIONS AND LOGOUT */}
-
       <div className="driver-settings-layout">
         <div className="driver-form-card driver-password-card">
           <h2>Change Password</h2>
-
-          <p>
-            Update your password to keep your account secure.
-          </p>
+          <p>Update your password to keep your account secure.</p>
 
           <form onSubmit={handleChangePassword}>
             <label>Current Password</label>
-
             <input
               type="password"
               placeholder="Enter current password"
@@ -1643,7 +1571,6 @@ function DriverDashboard() {
             />
 
             <label>New Password</label>
-
             <input
               type="password"
               placeholder="Enter new password"
@@ -1659,7 +1586,6 @@ function DriverDashboard() {
             />
 
             <label>Confirm New Password</label>
-
             <input
               type="password"
               placeholder="Confirm new password"
@@ -1674,10 +1600,7 @@ function DriverDashboard() {
               required
             />
 
-            <button
-              type="submit"
-              className="driver-primary-button"
-            >
+            <button type="submit" className="driver-primary-button">
               Update Password →
             </button>
           </form>
@@ -1687,28 +1610,16 @@ function DriverDashboard() {
           <div className="driver-settings-card">
             <div>
               <span className="driver-settings-icon">♧</span>
-
               <div>
                 <h3>Notifications</h3>
-
-                <p>
-                  Receive updates about new ride requests.
-                </p>
+                <p>Receive updates about new ride requests.</p>
               </div>
             </div>
 
             <button
               type="button"
-              className={
-                notificationsEnabled
-                  ? "driver-toggle enabled"
-                  : "driver-toggle"
-              }
-              onClick={() =>
-                setNotificationsEnabled(
-                  (previous) => !previous
-                )
-              }
+              className={notificationsEnabled ? "driver-toggle enabled" : "driver-toggle"}
+              onClick={() => setNotificationsEnabled((previous) => !previous)}
               aria-label="Toggle notifications"
               aria-pressed={notificationsEnabled}
             >
@@ -1719,13 +1630,9 @@ function DriverDashboard() {
           <div className="driver-settings-card">
             <div>
               <span className="driver-settings-icon">↪</span>
-
               <div>
                 <h3>Log out</h3>
-
-                <p>
-                  Leave your current ShareWay driver session.
-                </p>
+                <p>Leave your current ShareWay driver session.</p>
               </div>
             </div>
 
@@ -1740,6 +1647,21 @@ function DriverDashboard() {
       </div>
     </section>
   );
+
+  // -----------------------------------------
+  // LOGOUT HANDLER
+  // -----------------------------------------
+
+  const handleLogout = async () => {
+    if (isLocationLoading) return;
+
+    if (isOnline) {
+      const wentOffline = await handleGoOffline();
+      if (!wentOffline) return;
+    }
+
+    navigate("/login");
+  };
 
   // -----------------------------------------
   // ACTIVE PAGE ROUTING
@@ -1771,22 +1693,6 @@ function DriverDashboard() {
   };
 
   // -----------------------------------------
-  // LOGOUT HANDLER
-  // -----------------------------------------
-
-  const handleLogout = async () => {
-    if (isLocationLoading) return;
-
-    if (isOnline) {
-      const wentOffline = await handleGoOffline();
-
-      if (!wentOffline) return;
-    }
-
-    navigate("/login");
-  };
-
-  // -----------------------------------------
   // MAIN DASHBOARD UI
   // -----------------------------------------
 
@@ -1795,7 +1701,6 @@ function DriverDashboard() {
       <aside className="driver-sidebar">
         <div className="driver-brand">
           <div className="driver-brand-icon">S</div>
-
           <span>
             Share<span>Way</span>
           </span>
@@ -1805,7 +1710,6 @@ function DriverDashboard() {
           <div className="driver-avatar">
             {userName.charAt(0).toUpperCase()}
           </div>
-
           <div>
             <h3>{userName}</h3>
             <p>Ride partner</p>
@@ -1825,10 +1729,7 @@ function DriverDashboard() {
               }
               onClick={() => changePage(item.name)}
             >
-              <span className="driver-nav-icon">
-                {item.icon}
-              </span>
-
+              <span className="driver-nav-icon">{item.icon}</span>
               {item.name}
             </button>
           ))}
@@ -1837,12 +1738,8 @@ function DriverDashboard() {
         <div className="driver-sidebar-bottom">
           <div className="driver-support-card">
             <span>✦</span>
-
             <h4>Drive with confidence</h4>
-
-            <p>
-              Your journey matters. Stay connected with ShareWay.
-            </p>
+            <p>Your journey matters. Stay connected with ShareWay.</p>
           </div>
 
           <button
@@ -1858,34 +1755,20 @@ function DriverDashboard() {
       <main className="driver-main">
         <header className="driver-topbar">
           <div>
-            <p className="driver-breadcrumb">
-              ShareWay / {activeMenu}
-            </p>
-
+            <p className="driver-breadcrumb">ShareWay / {activeMenu}</p>
             <h2>{activeMenu}</h2>
           </div>
 
           <div className="driver-top-actions">
             <div className="driver-status-pill">
-              <span
-                className={
-                  isOnline
-                    ? "status-dot online"
-                    : "status-dot"
-                }
-              ></span>
-
-              {isOnline
-                ? "You're online"
-                : "You're offline"}
+              <span className={isOnline ? "status-dot online" : "status-dot"}></span>
+              {isOnline ? "You're online" : "You're offline"}
             </div>
 
             <button
               className="driver-notification"
               aria-label="Notifications"
-              onClick={() =>
-                setNotice("You have no new notifications.")
-              }
+              onClick={() => setNotice("You have no new notifications.")}
             >
               ♧
             </button>
@@ -1895,7 +1778,6 @@ function DriverDashboard() {
         {notice && (
           <div className="driver-notice">
             {notice}
-
             <button
               className="driver-notice-close"
               onClick={() => setNotice("")}
