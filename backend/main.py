@@ -4,10 +4,17 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-# Database
+# -----------------------------------------
+# DATABASE
+# -----------------------------------------
+
 from database import connect_database, client, database
 
-# Existing routers
+
+# -----------------------------------------
+# EXISTING ROUTERS
+# -----------------------------------------
+
 from routes.profile import router as profile_router
 from routes.login import router as login_router
 from routes.registration import router as registration_router
@@ -15,8 +22,13 @@ from routes.passenger_requests import router as passenger_router
 from routes.driver_journey import router as driver_router
 from routes.matches import router as matches_router
 
-# Driver live GPS router
+
+# -----------------------------------------
+# DRIVER ROUTERS
+# -----------------------------------------
+
 from routes.driver_location import router as driver_location_router
+from routes.driver_requests import router as driver_requests_router
 
 
 # -----------------------------------------
@@ -25,12 +37,15 @@ from routes.driver_location import router as driver_location_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
     connect_database()
+
     print("ShareWay database connection initialized!")
 
     yield
 
     client.close()
+
     print("MongoDB connection closed.")
 
 
@@ -66,15 +81,25 @@ app.add_middleware(
 # REGISTER API ROUTERS
 # -----------------------------------------
 
+# User APIs
 app.include_router(registration_router)
 app.include_router(login_router)
-app.include_router(passenger_router)
-app.include_router(driver_router)
-app.include_router(matches_router)
 app.include_router(profile_router)
 
-# IMPORTANT: Register driver live location routes
+# Passenger APIs
+app.include_router(passenger_router)
+
+# Driver journey APIs
+app.include_router(driver_router)
+
+# Matching APIs
+app.include_router(matches_router)
+
+# Driver live GPS APIs
 app.include_router(driver_location_router)
+
+# Driver passenger request APIs
+app.include_router(driver_requests_router)
 
 
 # -----------------------------------------
@@ -83,6 +108,7 @@ app.include_router(driver_location_router)
 
 @app.get("/")
 def home():
+
     return {
         "message": "Welcome to ShareWay API",
         "status": "running"
@@ -95,6 +121,7 @@ def home():
 
 @app.get("/health")
 def health_check():
+
     return {
         "status": "healthy"
     }
@@ -106,7 +133,9 @@ def health_check():
 
 @app.get("/database-health")
 def database_health():
+
     try:
+
         client.admin.command("ping")
 
         return {
@@ -115,6 +144,7 @@ def database_health():
         }
 
     except Exception as error:
+
         return {
             "status": "disconnected",
             "error": str(error)
