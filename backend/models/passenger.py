@@ -1,16 +1,26 @@
-from pydantic import BaseModel, Field  #Pydantic library, BaseModel class
-from datetime import datetime
 
-class Location(BaseModel):  # Creating a class that inherits BaseModel class checks incoming data to its specific needed format or type while during runtime
+from pydantic import BaseModel, Field
+from typing import Optional
+
+
+class Location(BaseModel):
     name: str
-#Field fujnction is used to add validation, default behavious, of individual attributes inside the BaseModel
-    latitude: float = Field(ge=-90, le=90) #Field function 
+    latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
+
+
+class SelectedVehicle(BaseModel):
+    id: str
+    name: str
+    driver: Optional[str] = None
+    fare: Optional[float] = None
+    arrival: Optional[str] = None
+    available_seats: Optional[int] = None
 
 
 class PassengerRequest(BaseModel):
     passenger_id: str
-    pickup: Location
-    destination: Location
-    departure_time: datetime
-    passenger_count: int = Field(ge=1, le=8)
+    pickup: str
+    destination: str
+    passenger_count: int = Field(ge=1, le=4)
+    selected_vehicle: Optional[SelectedVehicle] = None
