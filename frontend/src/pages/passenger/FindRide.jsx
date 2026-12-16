@@ -11,7 +11,6 @@ import {
 
 import ShareWayMap from "../../components/ShareWayMap";
 import AvailableVehicles from "../../components/AvailableVehicles/AvailableVehicles";
-import { vehicles } from "../../components/AvailableVehicles/vehicles";
 
 import { selectRide } from "./rideStorage";
 
@@ -23,16 +22,9 @@ import {
 
 import "./PassengerPages.css";
 
+const API_BASE_URL = "http://127.0.0.1:8000";
 const SAVED_PLACES_KEY = "shareway_saved_places";
 const VADODARA_BBOX = "73.05,22.20,73.30,22.45";
-
-const fallbackPositions = [
-  [22.3105, 73.1785],
-  [22.3035, 73.1855],
-  [22.3150, 73.1880],
-  [22.2995, 73.1775],
-  [22.3190, 73.1900]
-];
 
 function getSavedPlaces() {
   try {
@@ -40,11 +32,7 @@ function getSavedPlaces() {
     const parsed = saved ? JSON.parse(saved) : [];
 
     return Array.isArray(parsed)
-      ? parsed.filter(
-          (place) =>
-            place &&
-            (place.name || place.address)
-        )
+      ? parsed.filter((place) => place && (place.name || place.address))
       : [];
   } catch (error) {
     console.error("Unable to load saved places:", error);
@@ -55,9 +43,7 @@ function getSavedPlaces() {
 function getPlaceIcon(name) {
   const value = String(name || "").toLowerCase();
 
-  if (value.includes("home")) {
-    return <Home size={18} />;
-  }
+  if (value.includes("home")) return <Home size={18} />;
 
   if (
     value.includes("college") ||
@@ -114,10 +100,43 @@ function normalizePassengerRequest(request) {
   };
 }
 
+function getCoordinates(place) {
+  if (!place) return null;
+
+  // Saved places may store coordinates in different formats.
+  if (
+    Array.isArray(place.coordinates) &&
+    place.coordinates.length >= 2
+  ) {
+    return {
+      longitude: Number(place.coordinates[0]),
+      latitude: Number(place.coordinates[1])
+    };
+  }
+
+  const latitude = Number(
+    place.latitude ?? place.lat
+  );
+
+  const longitude = Number(
+    place.longitude ?? place.lon ?? place.lng
+  );
+
+  if (
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude)
+  ) {
+    return { latitude, longitude };
+  }
+
+  return null;
+}
+
 function LocationAutocomplete({
   label,
   value,
   onChange,
+  onSelectLocation,
   placeholder,
   savedPlaces = [],
   onSelectSavedPlace,
@@ -132,10 +151,6 @@ function LocationAutocomplete({
   const [loading, setLoading] = useState(false);
 
   const searchText = String(value || "").trim();
-
-  const matchingSavedPlaces = Array.isArray(savedPlaces)
-    ? savedPlaces
-    : [];
 
   useEffect(() => {
     if (!showSuggestions || searchText.length < 2) {
@@ -158,7 +173,6 @@ function LocationAutocomplete({
         url.searchParams.set("lon", "73.1812");
         url.searchParams.set("lang", "en");
         url.searchParams.set("zoom", "11");
-        url.searchParams.set("location_bias_scale", "0.2");
         url.searchParams.set("dedupe", "1");
 
         if (vadodaraOnly) {
@@ -182,14 +196,12 @@ function LocationAutocomplete({
 
             if (!vadodaraOnly) return true;
 
-            const coordinates = place.coordinates;
-
-            if (!coordinates || coordinates.length < 2) {
+            if (!place.coordinates || place.coordinates.length < 2) {
               return false;
             }
 
-            const longitude = Number(coordinates[0]);
-            const latitude = Number(coordinates[1]);
+            const longitude = Number(place.coordinates[0]);
+            const latitude = Number(place.coordinates[1]);
 
             const [minLon, minLat, maxLon, maxLat] =
               VADODARA_BBOX.split(",").map(Number);
@@ -227,7 +239,12 @@ function LocationAutocomplete({
   }, [searchText, showSuggestions, vadodaraOnly]);
 
   const handleSelectLocation = (place) => {
-    onChange(place.label);
+    if (onSelectLocation) {
+      onSelectLocation(place);
+    } else {
+      onChange(place.label);
+    }
+
     setSuggestions([]);
     setShowSuggestions(false);
   };
@@ -251,10 +268,7 @@ function LocationAutocomplete({
         type="text"
         value={value}
         onFocus={() => {
-          if (onOpen) {
-            onOpen();
-          }
-
+          onOpen?.();
           setShowSuggestions(true);
         }}
         onChange={(event) => {
@@ -262,9 +276,7 @@ function LocationAutocomplete({
           setShowSuggestions(true);
         }}
         onBlur={() => {
-          setTimeout(() => {
-            setShowSuggestions(false);
-          }, 180);
+          setTimeout(() => setShowSuggestions(false), 180);
         }}
         placeholder={placeholder}
         autoComplete="off"
@@ -304,13 +316,11 @@ function LocationAutocomplete({
           </button>
 
           {locationError && (
-            <p
-              style={{
-                color: "#d9534f",
-                fontSize: "12px",
-                margin: "4px 0"
-              }}
-            >
+            <p style={{
+              color: "#d9534f",
+              fontSize: "12px",
+              margin: "4px 0"
+            }}>
               {locationError}
             </p>
           )}
@@ -319,17 +329,17 @@ function LocationAutocomplete({
 
       {showSuggestions && (
         <div className="pickup-suggestions location-suggestions">
-          {matchingSavedPlaces.length > 0 && (
+          {savedPlaces.length > 0 && (
             <>
               <div className="pickup-suggestions-heading">
                 SAVED PLACES
               </div>
 
-              {matchingSavedPlaces.map((place, index) => (
+              {savedPlaces.map((place, index) => (
                 <button
                   type="button"
                   className="pickup-suggestion-item"
-                  key={`${place.id ?? "place"}-${place.name ?? ""}-${place.address ?? ""}-${index}`}
+                  key={`${place.id ?? "place"}-${place.name ?? ""}-${index}`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => handleSelectSavedPlace(place)}
                 >
@@ -390,12 +400,11 @@ function LocationAutocomplete({
             </>
           )}
 
-          {searchText.length < 2 &&
-            matchingSavedPlaces.length === 0 && (
-              <p className="pickup-no-suggestions">
-                Type at least 2 characters to search locations.
-              </p>
-            )}
+          {searchText.length < 2 && savedPlaces.length === 0 && (
+            <p className="pickup-no-suggestions">
+              Type at least 2 characters to search locations.
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -407,7 +416,12 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
   const [destination, setDestination] = useState("");
   const [passengers, setPassengers] = useState("1");
 
+  const [pickupCoordinates, setPickupCoordinates] = useState(null);
+
   const [searched, setSearched] = useState(false);
+  const [nearbyDrivers, setNearbyDrivers] = useState([]);
+  const [searchingDrivers, setSearchingDrivers] = useState(false);
+
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -442,15 +456,14 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
       setActiveRequestCheckFailed(false);
 
       try {
-        const request = await getActivePassengerRequest(
-          user.shareway_id
-        );
+        const request = await getActivePassengerRequest(user.shareway_id);
 
         if (isMounted) {
           setActiveRequest(normalizePassengerRequest(request));
           setIsNewlyCreatedRequest(false);
           setActiveRequestCheckFailed(false);
           setSearched(false);
+          setNearbyDrivers([]);
           setSelectedVehicleId(null);
           setMessage("");
         }
@@ -479,9 +492,7 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
 
   const detectCurrentLocation = useCallback(() => {
     if (!navigator.geolocation) {
-      setLocationError(
-        "Location detection is not supported by your browser."
-      );
+      setLocationError("Location detection is not supported by your browser.");
       return;
     }
 
@@ -492,6 +503,8 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
       async (position) => {
         const latitude = position.coords.latitude;
         const longitude = position.coords.longitude;
+
+        setPickupCoordinates({ latitude, longitude });
 
         try {
           const response = await fetch(
@@ -525,17 +538,16 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
           }
 
           setSearched(false);
+          setNearbyDrivers([]);
+          setSelectedVehicleId(null);
           setMessage("");
         } catch (error) {
           console.error("Reverse geocoding error:", error);
 
           setPickup(`${latitude}, ${longitude}`);
-
           setLocationError(
             "Address could not be found. Your GPS coordinates have been added instead."
           );
-
-          setSearched(false);
         } finally {
           setLocationLoading(false);
         }
@@ -552,9 +564,7 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
             "Your current location could not be detected. Please try again."
           );
         } else {
-          setLocationError(
-            "Location request timed out. Please try again."
-          );
+          setLocationError("Location request timed out. Please try again.");
         }
       },
       {
@@ -587,21 +597,14 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
     };
   }, [refreshSavedPlaces]);
 
-  const selectedVehicle = vehicles.find(
-    (vehicle) =>
-      String(vehicle.id) === String(selectedVehicleId) &&
-      Number(vehicle.availableSeats) >= Number(passengers)
+  const selectedVehicle = nearbyDrivers.find(
+    (driver) => String(driver.id) === String(selectedVehicleId)
   ) || null;
 
-  const selectedVehicleIndex = vehicles.findIndex(
-    (vehicle) => String(vehicle.id) === String(selectedVehicleId)
-  );
-
   const selectedVehiclePosition = selectedVehicle
-    ? selectedVehicle.position ||
-      selectedVehicle.coordinates ||
-      fallbackPositions[
-        Math.max(selectedVehicleIndex, 0) % fallbackPositions.length
+    ? [
+        Number(selectedVehicle.latitude),
+        Number(selectedVehicle.longitude)
       ]
     : null;
 
@@ -610,13 +613,43 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
     setSelectedVehicleId(null);
     setMessage("");
     setSearched(false);
+    setNearbyDrivers([]);
   };
 
   const handlePickupChange = (value) => {
     setPickup(value);
+    setPickupCoordinates(null);
     setLocationError("");
     setMessage("");
     setSearched(false);
+    setNearbyDrivers([]);
+    setSelectedVehicleId(null);
+  };
+
+  const handlePickupLocationSelect = (place) => {
+    setPickup(place.label);
+    setPickupCoordinates(
+      place.coordinates
+        ? {
+            longitude: Number(place.coordinates[0]),
+            latitude: Number(place.coordinates[1])
+          }
+        : null
+    );
+    setLocationError("");
+    setMessage("");
+    setSearched(false);
+    setNearbyDrivers([]);
+    setSelectedVehicleId(null);
+  };
+
+  const handleSavedPlaceSelect = (place) => {
+    setPickup(place.address || place.name || "");
+    setPickupCoordinates(getCoordinates(place));
+    setLocationError("");
+    setMessage("");
+    setSearched(false);
+    setNearbyDrivers([]);
     setSelectedVehicleId(null);
   };
 
@@ -624,22 +657,16 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
     setDestination(value);
     setMessage("");
     setSearched(false);
+    setNearbyDrivers([]);
     setSelectedVehicleId(null);
   };
 
-  const handleSavedPlaceSelect = (place) => {
-    setPickup(place.address || place.name);
-    setLocationError("");
-    setMessage("");
-    setSearched(false);
-    setSelectedVehicleId(null);
-  };
-
-  const handleSearch = (event) => {
+  const handleSearch = async (event) => {
     event.preventDefault();
 
     if (
       isSubmitting ||
+      searchingDrivers ||
       checkingActiveRequest ||
       activeRequestCheckFailed
     ) {
@@ -655,7 +682,6 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
 
     if (!pickup.trim() || !destination.trim()) {
       setMessage("Please enter both locations.");
-      setSearched(false);
       return;
     }
 
@@ -664,7 +690,6 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
       destination.trim().toLowerCase()
     ) {
       setMessage("Pickup and destination cannot be the same.");
-      setSearched(false);
       return;
     }
 
@@ -676,12 +701,107 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
       passengerCount > 4
     ) {
       setMessage("Please select between 1 and 4 passengers.");
+      return;
+    }
+
+    let coordinates = pickupCoordinates;
+
+    // If a saved place has no stored coordinates, try geocoding its address.
+    if (!coordinates) {
+      try {
+        const url = new URL("https://photon.komoot.io/api/");
+        url.searchParams.set("q", pickup.trim());
+        url.searchParams.set("limit", "1");
+        url.searchParams.set("lat", "22.3072");
+        url.searchParams.set("lon", "73.1812");
+
+        const response = await fetch(url.toString());
+
+        if (response.ok) {
+          const data = await response.json();
+          const result = data.features?.[0]?.geometry?.coordinates;
+
+          if (result?.length >= 2) {
+            coordinates = {
+              longitude: Number(result[0]),
+              latitude: Number(result[1])
+            };
+            setPickupCoordinates(coordinates);
+          }
+        }
+      } catch (error) {
+        console.error("Pickup geocoding error:", error);
+      }
+    }
+
+    if (
+      !coordinates ||
+      !Number.isFinite(coordinates.latitude) ||
+      !Number.isFinite(coordinates.longitude)
+    ) {
+      setMessage(
+        "We couldn't identify the pickup coordinates. Please select a pickup from the location suggestions or use your current location."
+      );
       setSearched(false);
       return;
     }
 
     setMessage("");
+    setNearbyDrivers([]);
+    setSelectedVehicleId(null);
+    setSearchingDrivers(true);
     setSearched(true);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/driver-location/nearby`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+            passenger_count: passengerCount
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Unable to search for nearby drivers."
+        );
+      }
+
+      setNearbyDrivers(
+        Array.isArray(data.drivers)
+          ? data.drivers.map((driver) => ({
+              ...driver,
+              id: driver.driver_id || driver.id,
+              availableSeats: Number(
+                driver.availableSeats ?? driver.available_seats ?? 0
+              ),
+              name: driver.vehicle_type || driver.name || "Vehicle",
+              driver: driver.driver || "Driver"
+            }))
+          : []
+      );
+
+      if (!data.drivers?.length) {
+        setMessage(
+          "No online drivers with enough available seats were found within 5 km of your pickup."
+        );
+      }
+    } catch (error) {
+      console.error("Nearby driver search error:", error);
+      setNearbyDrivers([]);
+      setMessage(error.message || "Unable to find nearby drivers.");
+    } finally {
+      setSearchingDrivers(false);
+    }
   };
 
   const handleSelectVehicle = async (vehicle) => {
@@ -708,35 +828,11 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
       return;
     }
 
-    if (!pickup.trim() || !destination.trim()) {
-      setMessage("Please enter your pickup and destination first.");
-      return;
-    }
-
-    if (
-      pickup.trim().toLowerCase() ===
-      destination.trim().toLowerCase()
-    ) {
-      setMessage("Pickup and destination cannot be the same.");
-      return;
-    }
-
-    if (
-      !Number.isInteger(passengerCount) ||
-      passengerCount < 1 ||
-      passengerCount > 4
-    ) {
-      setMessage("Please select between 1 and 4 passengers.");
-      return;
-    }
-
     if (
       !Number.isFinite(availableSeats) ||
       availableSeats < passengerCount
     ) {
-      setMessage(
-        `This vehicle has only ${vehicle.availableSeats} available seats. Please select a vehicle with at least ${passengerCount} seats.`
-      );
+      setMessage("This driver does not have enough available seats.");
       return;
     }
 
@@ -744,26 +840,37 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
     setSelectedVehicleId(String(vehicle.id));
     setMessage("Submitting your ride request...");
 
-    selectRide(vehicle, {
-      from: pickup.trim(),
-      to: destination.trim(),
-      passengers: passengerCount
-    });
-
     const requestData = {
       passenger_id: user.shareway_id,
       pickup: pickup.trim(),
       destination: destination.trim(),
       passenger_count: passengerCount,
+
+      // This identifies the selected driver.
+      selected_driver_id: vehicle.driver_id || vehicle.id,
+
       selected_vehicle: {
-        id: String(vehicle.id),
-        name: vehicle.name,
+        id: String(vehicle.driver_id || vehicle.id),
+        name: vehicle.vehicle_type || vehicle.name,
         driver: vehicle.driver || null,
-        fare: Number(vehicle.fare) || 0,
-        arrival: vehicle.arrival || null,
+        vehicle_number: vehicle.vehicle_number || null,
+        fare: null,
+        arrival: null,
         available_seats: availableSeats
       }
     };
+
+    selectRide(
+      {
+        ...vehicle,
+        id: String(vehicle.driver_id || vehicle.id)
+      },
+      {
+        from: pickup.trim(),
+        to: destination.trim(),
+        passengers: passengerCount
+      }
+    );
 
     try {
       const response = await createPassengerRequest(requestData);
@@ -789,9 +896,7 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
       );
 
       try {
-        const request = await getActivePassengerRequest(
-          user.shareway_id
-        );
+        const request = await getActivePassengerRequest(user.shareway_id);
 
         setActiveRequest(normalizePassengerRequest(request));
         setIsNewlyCreatedRequest(false);
@@ -824,6 +929,7 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
       setIsNewlyCreatedRequest(false);
       setSelectedVehicleId(null);
       setSearched(false);
+      setNearbyDrivers([]);
       setActiveRequestCheckFailed(false);
 
       setMessage(
@@ -842,7 +948,6 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
 
   return (
     <div className="passenger-page-content">
-
       <div className="passenger-page-heading">
         <span className="passenger-section-kicker">
           YOUR NEXT JOURNEY
@@ -898,23 +1003,19 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
             </p>
 
             <p>
-              <strong>Pickup:</strong>{" "}
-              {activeRequest.pickup || "Not available"}
+              <strong>Pickup:</strong> {activeRequest.pickup || "Not available"}
             </p>
 
             <p>
-              <strong>Destination:</strong>{" "}
-              {activeRequest.destination || "Not available"}
+              <strong>Destination:</strong> {activeRequest.destination || "Not available"}
             </p>
 
             <p>
-              <strong>Passengers:</strong>{" "}
-              {activeRequest.passenger_count || 1}
+              <strong>Passengers:</strong> {activeRequest.passenger_count || 1}
             </p>
 
             <p>
-              <strong>Status:</strong>{" "}
-              {activeRequest.status || "Pending"}
+              <strong>Status:</strong> {activeRequest.status || "Pending"}
             </p>
 
             {onViewRequests && (
@@ -941,23 +1042,19 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
             <h2>You already have a ride request.</h2>
 
             <p>
-              <strong>Pickup:</strong>{" "}
-              {activeRequest.pickup || "Not available"}
+              <strong>Pickup:</strong> {activeRequest.pickup || "Not available"}
             </p>
 
             <p>
-              <strong>Destination:</strong>{" "}
-              {activeRequest.destination || "Not available"}
+              <strong>Destination:</strong> {activeRequest.destination || "Not available"}
             </p>
 
             <p>
-              <strong>Passengers:</strong>{" "}
-              {activeRequest.passenger_count || 1}
+              <strong>Passengers:</strong> {activeRequest.passenger_count || 1}
             </p>
 
             <p>
-              <strong>Status:</strong>{" "}
-              {activeRequest.status || "Pending"}
+              <strong>Status:</strong> {activeRequest.status || "Pending"}
             </p>
 
             {activeRequest.status === "accepted" ? (
@@ -1011,11 +1108,11 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
           <div className="passenger-page-card">
             <form onSubmit={handleSearch}>
               <div className="passenger-page-form-grid">
-
                 <LocationAutocomplete
                   label="Pickup location"
                   value={pickup}
                   onChange={handlePickupChange}
+                  onSelectLocation={handlePickupLocationSelect}
                   onSelectSavedPlace={handleSavedPlaceSelect}
                   savedPlaces={savedPlaces}
                   onOpen={refreshSavedPlaces}
@@ -1047,7 +1144,6 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
                     ))}
                   </select>
                 </div>
-
               </div>
 
               <p className="passenger-page-note">
@@ -1057,9 +1153,11 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
               <button
                 className="passenger-page-button"
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || searchingDrivers}
               >
-                Search matching rides →
+                {searchingDrivers
+                  ? "Finding nearby drivers..."
+                  : "Search matching rides →"}
               </button>
 
               {message && (
@@ -1076,10 +1174,10 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
           <>
             <div className="passenger-page-heading find-ride-results-heading">
               <span className="passenger-section-kicker">
-                RIDE DISCOVERY
+                LIVE RIDE DISCOVERY
               </span>
 
-              <h2>Explore nearby rides</h2>
+              <h2>Explore nearby drivers</h2>
 
               <p>
                 {pickup} → {destination}
@@ -1094,32 +1192,32 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
               />
 
               <AvailableVehicles
+                vehicles={nearbyDrivers}
                 selectedVehicleId={selectedVehicleId}
                 passengers={Number(passengers)}
                 onSelectVehicle={handleSelectVehicle}
                 onViewAll={onViewRequests}
+                loading={searchingDrivers}
+                searched={searched}
               />
             </div>
 
             {selectedVehicle && (
               <div className="find-ride-selection-message">
-                <strong>{selectedVehicle.name} selected</strong>
+                <strong>
+                  {selectedVehicle.name} selected
+                </strong>
 
                 <p>
                   Driver: {selectedVehicle.driver || "Not assigned"} ·
-                  Estimated fare: ₹{selectedVehicle.fare}
+                  Vehicle: {selectedVehicle.vehicle_number || "Not available"}
                 </p>
 
                 <span>
-                  Your request will appear in My Ride Requests after submission.
+                  Available seats: {selectedVehicle.availableSeats}
                 </span>
               </div>
             )}
-
-            <p className="passenger-page-note">
-              Vehicle details and fares are currently demonstration data.
-              Actual driver availability and acceptance require backend integration.
-            </p>
 
             {message && (
               <p className="passenger-notice">{message}</p>
@@ -1134,7 +1232,6 @@ function FindRide({ onViewRequests, user, refreshTrigger }) {
         !searched && (
           <p className="passenger-notice">{message}</p>
         )}
-
     </div>
   );
 }

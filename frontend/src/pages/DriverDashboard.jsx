@@ -29,6 +29,9 @@ function DriverDashboard() {
   const [processingRequestId, setProcessingRequestId] = useState(null);
 
   const watchIdRef = useRef(null);
+  const heartbeatRef = useRef(null);
+  const latestPositionRef = useRef(null);
+
   const lastLocationSentAtRef = useRef(0);
   const locationUpdateInProgressRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -68,6 +71,25 @@ function DriverDashboard() {
   };
 
   // -----------------------------------------
+  // STOP GPS WATCHER
+  // -----------------------------------------
+
+  const stopGPSWatcher = () => {
+    if (
+      watchIdRef.current !== null &&
+      navigator.geolocation
+    ) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+
+    if (heartbeatRef.current !== null) {
+      clearInterval(heartbeatRef.current);
+      heartbeatRef.current = null;
+    }
+  };
+
+  // -----------------------------------------
   // GPS CLEANUP
   // -----------------------------------------
 
@@ -77,13 +99,10 @@ function DriverDashboard() {
     return () => {
       isMountedRef.current = false;
 
-      if (
-        watchIdRef.current !== null &&
-        navigator.geolocation
-      ) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
-        watchIdRef.current = null;
-      }
+      stopGPSWatcher();
+
+      latestPositionRef.current = null;
+      locationUpdateInProgressRef.current = false;
     };
   }, []);
 
@@ -135,21 +154,7 @@ function DriverDashboard() {
   };
 
   // -----------------------------------------
-  // STOP GPS WATCHER
-  // -----------------------------------------
-
-  const stopGPSWatcher = () => {
-    if (
-      watchIdRef.current !== null &&
-      navigator.geolocation
-    ) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-      watchIdRef.current = null;
-    }
-  };
-
-  // -----------------------------------------
-  // CONTINUOUS GPS TRACKING
+  // CONTINUOUS GPS TRACKING + HEARTBEAT
   // -----------------------------------------
 
   const startGPSTracking = () => {
@@ -160,34 +165,16 @@ function DriverDashboard() {
 
     stopGPSWatcher();
 
+    // Listen for actual GPS position changes
     watchIdRef.current = navigator.geolocation.watchPosition(
-      async (updatedPosition) => {
+      (updatedPosition) => {
         if (!isMountedRef.current) return;
 
+        // Store the latest GPS position
+        latestPositionRef.current = updatedPosition;
+
+        // Update map coordinates
         updateCurrentCoordinates(updatedPosition);
-
-        const now = Date.now();
-
-        if (now - lastLocationSentAtRef.current < 5000) {
-          return;
-        }
-
-        if (locationUpdateInProgressRef.current) {
-          return;
-        }
-
-        locationUpdateInProgressRef.current = true;
-
-        try {
-          await sendDriverLocation(updatedPosition, "update");
-          lastLocationSentAtRef.current = Date.now();
-        } catch (error) {
-          if (isMountedRef.current) {
-            setNotice(`Location update issue: ${error.message}`);
-          }
-        } finally {
-          locationUpdateInProgressRef.current = false;
-        }
       },
 
       (error) => {
@@ -211,6 +198,39 @@ function DriverDashboard() {
         timeout: 30000,
       }
     );
+
+    // -----------------------------------------
+    // SEND LOCATION EVERY 20 SECONDS
+    // -----------------------------------------
+
+    heartbeatRef.current = setInterval(async () => {
+      if (
+        !isMountedRef.current ||
+        !latestPositionRef.current ||
+        locationUpdateInProgressRef.current
+      ) {
+        return;
+      }
+
+      locationUpdateInProgressRef.current = true;
+
+      try {
+        await sendDriverLocation(
+          latestPositionRef.current,
+          "update"
+        );
+
+        lastLocationSentAtRef.current = Date.now();
+      } catch (error) {
+        if (isMountedRef.current) {
+          setNotice(
+            `Location update issue: ${error.message}`
+          );
+        }
+      } finally {
+        locationUpdateInProgressRef.current = false;
+      }
+    }, 20000);
   };
 
   // -----------------------------------------
@@ -370,6 +390,10 @@ function DriverDashboard() {
           if (!isMountedRef.current) return;
 
           updateCurrentCoordinates(position);
+
+          // Save the first position for heartbeat updates
+          latestPositionRef.current = position;
+
           setIsOnline(true);
 
           lastLocationSentAtRef.current = Date.now();
@@ -380,11 +404,13 @@ function DriverDashboard() {
             )} metres.`
           );
 
+          // Start continuous GPS tracking and heartbeat
           startGPSTracking();
         } catch (error) {
           if (isMountedRef.current) {
             setIsOnline(false);
             setCurrentCoordinates(null);
+            latestPositionRef.current = null;
             setNotice(error.message);
           }
         } finally {
@@ -459,8 +485,10 @@ function DriverDashboard() {
         );
       }
 
+      // Stop both GPS watcher and heartbeat
       stopGPSWatcher();
 
+      latestPositionRef.current = null;
       locationUpdateInProgressRef.current = false;
 
       setIsOnline(false);
