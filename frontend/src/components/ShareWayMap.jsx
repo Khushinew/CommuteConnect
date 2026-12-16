@@ -1,5 +1,5 @@
-
 import { useEffect } from "react";
+
 import {
   MapContainer,
   TileLayer,
@@ -9,15 +9,22 @@ import {
   useMap,
   useMapEvents
 } from "react-leaflet";
+
 import L from "leaflet";
+
 import "leaflet/dist/leaflet.css";
 
-// Default map position is only used until the browser provides GPS.
+
 const DEFAULT_CENTER = [22.3072, 73.1812];
 
-// Custom driver marker
+
+// -----------------------------------------
+// DRIVER MARKER
+// -----------------------------------------
+
 const driverIcon = L.divIcon({
   className: "shareway-driver-icon",
+
   html: `
     <div style="
       width: 22px;
@@ -28,48 +35,88 @@ const driverIcon = L.divIcon({
       box-shadow: 0 2px 12px rgba(0,0,0,0.4);
     "></div>
   `,
+
   iconSize: [30, 30],
   iconAnchor: [15, 15]
 });
 
-// Move the map whenever the driver's GPS coordinates change.
+
+// -----------------------------------------
+// MAP UPDATER
+// -----------------------------------------
+
 function MapUpdater({ driverLocation }) {
+
   const map = useMap();
 
   useEffect(() => {
+
     if (!driverLocation) return;
 
-    const latitude = Number(driverLocation.latitude);
-    const longitude = Number(driverLocation.longitude);
+    const latitude = Number(
+      driverLocation.latitude
+    );
 
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    const longitude = Number(
+      driverLocation.longitude
+    );
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
       return;
     }
 
-    map.flyTo([latitude, longitude], 16, {
-      animate: true,
-      duration: 1.2
-    });
-  }, [driverLocation?.latitude, driverLocation?.longitude, map]);
+    map.flyTo(
+      [latitude, longitude],
+      16,
+      {
+        animate: true,
+        duration: 1.2
+      }
+    );
+
+  }, [
+    driverLocation?.latitude,
+    driverLocation?.longitude,
+    map
+  ]);
 
   return null;
 }
 
-// Allow map clicks to select a location if the parent supplied a callback.
+
+// -----------------------------------------
+// MAP CLICK HANDLER
+// -----------------------------------------
+
 function MapClickHandler({ onLocationSelect }) {
+
   useMapEvents({
+
     click(event) {
+
       if (onLocationSelect) {
+
         onLocationSelect({
           latitude: event.latlng.lat,
           longitude: event.latlng.lng
         });
+
       }
+
     }
+
   });
 
   return null;
 }
+
+
+// -----------------------------------------
+// MAIN SHAREWAY MAP
+// -----------------------------------------
 
 function ShareWayMap({
   role = "driver",
@@ -78,6 +125,7 @@ function ShareWayMap({
   onAcceptRequest,
   onLocationSelect
 }) {
+
   const latitude = driverLocation
     ? Number(driverLocation.latitude)
     : null;
@@ -90,9 +138,12 @@ function ShareWayMap({
     Number.isFinite(latitude) &&
     Number.isFinite(longitude);
 
-  const accuracy = Number(driverLocation?.accuracy) || 0;
+  const accuracy =
+    Number(driverLocation?.accuracy) || 0;
+
 
   return (
+
     <div
       style={{
         width: "100%",
@@ -103,67 +154,121 @@ function ShareWayMap({
         overflow: "hidden"
       }}
     >
+
       <MapContainer
+
         center={
           hasLiveLocation
             ? [latitude, longitude]
             : DEFAULT_CENTER
         }
+
         zoom={hasLiveLocation ? 16 : 14}
+
         scrollWheelZoom={true}
+
         style={{
           width: "100%",
           height: "100%",
           minHeight: "400px"
         }}
+
       >
+
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <MapUpdater driverLocation={driverLocation} />
 
-        <MapClickHandler onLocationSelect={onLocationSelect} />
+        <MapUpdater
+          driverLocation={driverLocation}
+        />
 
-        {/* Actual live driver location */}
-        {role === "driver" && hasLiveLocation && (
-          <>
-            <Marker
-              position={[latitude, longitude]}
-              icon={driverIcon}
-            >
-              <Popup>
-                <strong>Your live location</strong>
-                <br />
-                Latitude: {latitude.toFixed(6)}
-                <br />
-                Longitude: {longitude.toFixed(6)}
-                <br />
-                {accuracy > 0 && (
-                  <>Accuracy: approximately {Math.round(accuracy)} metres</>
-                )}
-              </Popup>
-            </Marker>
 
-            {accuracy > 0 && (
-              <Circle
-                center={[latitude, longitude]}
-                radius={accuracy}
-                pathOptions={{
-                  color: "#f97316",
-                  fillColor: "#fb923c",
-                  fillOpacity: 0.12,
-                  weight: 2
-                }}
-              />
-            )}
-          </>
-        )}
+        <MapClickHandler
+          onLocationSelect={onLocationSelect}
+        />
 
-        {/* Show passenger requests when they have pickup coordinates */}
+
+        {/* ---------------------------------
+            DRIVER AND PASSENGER TRACKING
+        --------------------------------- */}
+
+        {(role === "driver" || role === "tracking") &&
+          hasLiveLocation && (
+
+            <>
+
+              <Marker
+                position={[
+                  latitude,
+                  longitude
+                ]}
+                icon={driverIcon}
+              >
+
+                <Popup>
+
+                  <strong>
+                    {role === "tracking"
+                      ? "Driver's live location"
+                      : "Your live location"}
+                  </strong>
+
+                  <br />
+
+                  Latitude: {latitude.toFixed(6)}
+
+                  <br />
+
+                  Longitude: {longitude.toFixed(6)}
+
+                  <br />
+
+                  {accuracy > 0 && (
+                    <>
+                      Accuracy: approximately{" "}
+                      {Math.round(accuracy)} metres
+                    </>
+                  )}
+
+                </Popup>
+
+              </Marker>
+
+
+              {accuracy > 0 && (
+
+                <Circle
+                  center={[
+                    latitude,
+                    longitude
+                  ]}
+                  radius={accuracy}
+                  pathOptions={{
+                    color: "#f97316",
+                    fillColor: "#fb923c",
+                    fillOpacity: 0.12,
+                    weight: 2
+                  }}
+                />
+
+              )}
+
+            </>
+
+          )}
+
+
+        {/* ---------------------------------
+            PASSENGER REQUEST MARKERS
+        --------------------------------- */}
+
         {Array.isArray(requests) &&
+
           requests.map((request, index) => {
+
             const requestLat = Number(
               request.latitude ??
               request.pickup_latitude ??
@@ -178,6 +283,7 @@ function ShareWayMap({
               request.pickup?.lng
             );
 
+
             if (
               !Number.isFinite(requestLat) ||
               !Number.isFinite(requestLng)
@@ -185,36 +291,73 @@ function ShareWayMap({
               return null;
             }
 
+
             return (
+
               <Marker
                 key={request._id || request.id || index}
-                position={[requestLat, requestLng]}
+                position={[
+                  requestLat,
+                  requestLng
+                ]}
               >
+
                 <Popup>
-                  <strong>Passenger Request</strong>
+
+                  <strong>
+                    Passenger Request
+                  </strong>
+
                   <br />
-                  {request.passenger_name || request.name || "Passenger"}
+
+                  {request.passenger_name ||
+                    request.name ||
+                    "Passenger"}
+
                   <br />
-                  {request.pickup || request.pickup_location || ""}
+
+                  {request.pickup ||
+                    request.pickup_location ||
+                    ""}
+
+
                   {onAcceptRequest && (
+
                     <div style={{ marginTop: "8px" }}>
+
                       <button
                         onClick={() =>
-                          onAcceptRequest(request._id || request.id)
+                          onAcceptRequest(
+                            request._id || request.id
+                          )
                         }
                       >
                         Accept Request
                       </button>
+
                     </div>
+
                   )}
+
                 </Popup>
+
               </Marker>
+
             );
-          })}
+
+          })
+
+        }
+
       </MapContainer>
 
-      {/* GPS status */}
+
+      {/* ---------------------------------
+          GPS STATUS
+      --------------------------------- */}
+
       <div
+
         style={{
           position: "absolute",
           top: "14px",
@@ -226,13 +369,23 @@ function ShareWayMap({
           boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
           fontSize: "13px",
           fontWeight: 600,
-          color: hasLiveLocation ? "#15803d" : "#b45309"
+          color: hasLiveLocation
+            ? "#15803d"
+            : "#b45309"
         }}
+
       >
-        {hasLiveLocation ? "● Live GPS location" : "● Waiting for GPS"}
+
+        {hasLiveLocation
+          ? "● Live GPS location"
+          : "● Waiting for GPS"}
+
       </div>
+
     </div>
+
   );
+
 }
 
 export default ShareWayMap;
