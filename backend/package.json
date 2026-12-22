@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "fastapi": "^0.0.8",
+    "npm": "^11.21.3",
+    "uvicorn": "^0.0.1-security"
+  }
+}
