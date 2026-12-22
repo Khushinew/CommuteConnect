@@ -2,7 +2,7 @@
 from bson import ObjectId
 from datetime import datetime, timezone
 from typing import Optional
-
+from demand.zones import identify_zone
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -344,6 +344,9 @@ def create_passenger_request(request: PassengerRideRequest):
         now = datetime.now(timezone.utc)
 
         request_data = request.model_dump()
+        request_data["pickup_zone"] = identify_zone(
+    request_data["pickup"]
+)
 
         # Save canonical driver ID.
         request_data["selected_driver_id"] = selected_driver_id
@@ -361,6 +364,9 @@ def create_passenger_request(request: PassengerRideRequest):
         result = passenger_requests_collection.insert_one(
             request_data
         )
+        print("INSERTED DOCUMENT ID:", result.inserted_id)
+        print("DATABASE:", passenger_requests_collection.database.name)
+        print("COLLECTION:", passenger_requests_collection.name)
 
         request_data["_id"] = str(result.inserted_id)
 
