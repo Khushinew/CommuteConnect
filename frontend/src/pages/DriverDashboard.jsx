@@ -23,6 +23,11 @@ function DriverDashboard() {
   const [acceptedRides, setAcceptedRides] = useState([]);
   const [tripHistory, setTripHistory] = useState([]);
 
+  // Demand-based driver recommendations
+  const [driverRecommendations, setDriverRecommendations] = useState(null);
+  const [isRecommendationsLoading, setIsRecommendationsLoading] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState("");
+
   const [isRequestsLoading, setIsRequestsLoading] = useState(false);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [processingRequestId, setProcessingRequestId] = useState(null);
@@ -233,6 +238,48 @@ function DriverDashboard() {
   };
 
   // -----------------------------------------
+  // LOAD DEMAND-BASED DRIVER RECOMMENDATIONS
+  // -----------------------------------------
+
+  const loadDriverRecommendations = async (showErrors = false) => {
+    if (!driverId || !isOnline) return;
+
+    setIsRecommendationsLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/driver-location/recommendations/${encodeURIComponent(driverId)}`
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          getErrorMessage(
+            data.detail,
+            "Unable to load demand recommendations."
+          )
+        );
+      }
+
+      if (isMountedRef.current) {
+        setDriverRecommendations(data);
+        setRecommendationsError("");
+      }
+    } catch (error) {
+      if (isMountedRef.current) {
+        setDriverRecommendations(null);
+        setRecommendationsError(error.message);
+        if (showErrors) setNotice(error.message);
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsRecommendationsLoading(false);
+      }
+    }
+  };
+
+  // -----------------------------------------
   // LOAD AVAILABLE PASSENGER REQUESTS
   // -----------------------------------------
 
@@ -366,6 +413,27 @@ function DriverDashboard() {
       }
     }
   };
+
+  // -----------------------------------------
+  // REFRESH RECOMMENDATIONS WHILE ONLINE
+  // -----------------------------------------
+
+  useEffect(() => {
+    if (!isOnline || !driverId) {
+      setDriverRecommendations(null);
+      setRecommendationsError("");
+      setIsRecommendationsLoading(false);
+      return;
+    }
+
+    loadDriverRecommendations();
+
+    const interval = setInterval(() => {
+      loadDriverRecommendations();
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, [isOnline, driverId]);
 
   // -----------------------------------------
   // REFRESH REQUESTS WHILE ONLINE
@@ -1079,6 +1147,99 @@ function DriverDashboard() {
           </button>
         </div>
       </section>
+
+      {isOnline && (
+        <section className="driver-overview-map-card">
+          <div className="driver-section-heading compact">
+            <div>
+              <span className="driver-section-kicker">AI-POWERED DEMAND INSIGHTS</span>
+              <h2>Recommended driving zones</h2>
+            </div>
+            <button
+  type="button"
+  className="driver-refresh-recommendations-button"
+  onClick={() => loadDriverRecommendations(true)}
+  disabled={isRecommendationsLoading}
+>
+  {isRecommendationsLoading ? "Refreshing..." : "Refresh"}
+</button>
+          </div>
+
+          {isRecommendationsLoading && !driverRecommendations ? (
+            <div className="driver-empty-state">
+              <h3>Calculating nearby opportunities...</h3>
+            </div>
+          ) : recommendationsError && !driverRecommendations ? (
+            <div className="driver-empty-state">
+              <h3>Recommendations temporarily unavailable</h3>
+              <p>{recommendationsError}</p>
+              <button onClick={() => loadDriverRecommendations(true)}>Try again</button>
+            </div>
+          ) : driverRecommendations?.best_recommendation ? (
+            <>
+              <div className="driver-info-grid">
+                <div className="driver-info-card">
+                  <span>⌖</span>
+                  <p>Your current zone</p>
+                  <h2>{driverRecommendations.current_zone}</h2>
+                  <small>Based on your latest GPS location</small>
+                </div>
+
+                <div className="driver-info-card">
+                  <span>✦</span>
+                  <p>Suggested zone</p>
+                  <h2>{driverRecommendations.best_recommendation.zone}</h2>
+                  <small>{driverRecommendations.recommendation_message}</small>
+                </div>
+
+                <div className="driver-info-card">
+                  <span>↗</span>
+                  <p>Distance to suggested zone</p>
+                  <h2>{Number(driverRecommendations.best_recommendation.distance_km).toFixed(2)} km</h2>
+                  <small>Maximum relocation: {driverRecommendations.maximum_relocation_distance_km} km</small>
+                </div>
+              </div>
+
+              <div className="driver-table-card">
+                <div className="driver-section-heading compact">
+                  <div>
+                    <h2>Other eligible zones</h2>
+                    <p>Ranked by predicted passenger demand and distance.</p>
+                  </div>
+                </div>
+                <div className="driver-table-scroll">
+                  <table className="driver-data-table">
+                    <thead>
+                      <tr>
+                        <th>Zone</th>
+                        <th>Predicted demand</th>
+                        <th>Distance</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(driverRecommendations.recommendations || []).map((item) => (
+                        <tr key={item.zone}>
+                          <td>{item.zone}</td>
+                          <td>{Number(item.predicted_demand).toFixed(2)}</td>
+                          <td>{Number(item.distance_km).toFixed(2)} km</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <p className="driver-fare-note">
+                Demand values are model predictions trained on synthetic data; they are estimates, not confirmed passenger requests.
+              </p>
+            </>
+          ) : (
+            <div className="driver-empty-state">
+              <h3>No eligible zone recommendations right now</h3>
+              <p>We'll check again automatically while you remain online.</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {isOnline && (
         <section className="driver-overview-map-card">

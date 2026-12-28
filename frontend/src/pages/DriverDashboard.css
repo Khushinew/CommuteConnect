@@ -2876,3 +2876,63 @@
   background: #ffe8e8;
   color: #c03939;
 }
+
+/* =========================================
+   DEMAND RECOMMENDATIONS - REFRESH BUTTON
+========================================= */
+
+.driver-overview-map-card
+.driver-section-heading
+button.driver-text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  padding: 10px 16px;
+  border: 1px solid #efd9c5;
+  border-radius: 9px;
+  background: #fff4e8;
+  color: #a96636;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.driver-overview-map-card
+.driver-section-heading
+button.driver-text-link:hover {
+  background: #a96636;
+  color: white;
+}
+
+.driver-overview-map-card
+.driver-section-heading
+button.driver-text-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Demand recommendation refresh button */
+
+.driver-refresh-recommendations-button {
+  padding: 10px 18px;
+  border: 1px solid #efd9c5;
+  border-radius: 9px;
+  background: #fff4e8;
+  color: #a96636;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.driver-refresh-recommendations-button:hover {
+  background: #a96636;
+  color: white;
+}
+
+.driver-refresh-recommendations-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
