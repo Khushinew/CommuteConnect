@@ -1,15 +1,20 @@
 
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from math import radians, sin, cos, sqrt, atan2
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from database import users_collection, driver_locations_collection
+from database import (
+    users_collection,
+    driver_locations_collection,
+    passenger_requests_collection
+)
 
-# If your passenger request collection is exported from database.py,
-# import it here using the actual name used in your project.
-from database import passenger_requests_collection
+from demand.zones import ZONE_COORDINATES
+from demand.distance_utils import calculate_distance_km
+from demand.recommend_driver import recommend_zones
 
 
 router = APIRouter(
@@ -19,6 +24,7 @@ router = APIRouter(
 
 SEARCH_RADIUS_KM = 5
 LOCATION_MAX_AGE_SECONDS = 60
+INDIA_TIMEZONE = ZoneInfo("Asia/Kolkata")
 
 
 # -----------------------------------------
@@ -98,11 +104,6 @@ def get_available_seats(driver):
 
     capacity = int(driver.get("passenger_capacity", 0) or 0)
 
-    accepted_requests = passenger_requests_collection.count_documents({
-        "accepted_driver_id": driver_id,
-        "status": "accepted"
-    })
-
     occupied_seats = 0
 
     requests = passenger_requests_collection.find({
@@ -111,9 +112,32 @@ def get_available_seats(driver):
     })
 
     for request in requests:
-        occupied_seats += int(request.get("passenger_count", 1) or 1)
+        occupied_seats += int(
+            request.get("passenger_count", 1) or 1
+        )
 
     return max(0, capacity - occupied_seats)
+
+
+def identify_nearest_zone(latitude, longitude):
+
+    nearest_zone = None
+    minimum_distance = float("inf")
+
+    for zone, coordinates in ZONE_COORDINATES.items():
+
+        zone_latitude, zone_longitude = coordinates
+
+        distance = calculate_distance_km(
+            (latitude, longitude),
+            (zone_latitude, zone_longitude)
+        )
+
+        if distance < minimum_distance:
+            minimum_distance = distance
+            nearest_zone = zone
+
+    return nearest_zone, round(minimum_distance, 2)
 
 
 # -----------------------------------------
@@ -284,6 +308,7 @@ def get_status(driver_id: str):
 def find_nearby_drivers(data: NearbyDriversRequest):
 
     now = datetime.now(timezone.utc)
+
     minimum_time = now - timedelta(
         seconds=LOCATION_MAX_AGE_SECONDS
     )
@@ -357,4 +382,126 @@ def find_nearby_drivers(data: NearbyDriversRequest):
         "count": len(nearby_drivers),
         "search_radius_km": SEARCH_RADIUS_KM,
         "drivers": nearby_drivers
+    }
+
+
+# -----------------------------------------
+# 6. DRIVER POSITIONING RECOMMENDATIONS
+# -----------------------------------------
+
+@router.get("/recommendations/{driver_id}")
+def get_driver_recommendations(driver_id: str):
+
+    # Verify that the driver exists.
+    driver = get_driver(driver_id)
+
+    driver_id = driver["shareway_id"]
+
+    # Get the driver's latest fresh location.
+    now = datetime.now(timezone.utc)
+
+    minimum_time = now - timedelta(
+        seconds=LOCATION_MAX_AGE_SECONDS
+    )
+
+    location = driver_locations_collection.find_one({
+        "driver_id": driver_id,
+        "status": "online",
+        "latitude": {"$exists": True},
+        "longitude": {"$exists": True},
+        "last_seen": {"$gte": minimum_time}
+    })
+
+    if location is None:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Driver must be online with a recently "
+                "updated GPS location to receive recommendations."
+            )
+        )
+
+    # Read current GPS coordinates.
+    try:
+        latitude = float(location["latitude"])
+        longitude = float(location["longitude"])
+
+    except (TypeError, ValueError, KeyError):
+        raise HTTPException(
+            status_code=400,
+            detail="Driver GPS coordinates are invalid."
+        )
+
+    # Identify the nearest Vadodara zone.
+    current_zone, zone_distance = identify_nearest_zone(
+        latitude,
+        longitude
+    )
+
+    if current_zone is None:
+        raise HTTPException(
+            status_code=500,
+            detail="Could not identify the driver's current zone."
+        )
+
+    # Get current date and hour in Indian Standard Time.
+    current_time = datetime.now(INDIA_TIMEZONE)
+
+    current_date = current_time.date().isoformat()
+    current_hour = current_time.hour
+
+    # Call the existing recommendation engine.
+    try:
+        recommendations = recommend_zones(
+            current_zone,
+            current_date,
+            current_hour
+        )
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not generate recommendations: {str(error)}"
+        )
+
+    # Identify the best recommendation.
+    best_recommendation = (
+        recommendations[0]
+        if recommendations
+        else None
+    )
+
+    if best_recommendation is None:
+
+        recommendation_message = (
+            "No eligible zones found within the relocation distance."
+        )
+
+    elif best_recommendation["zone"] == current_zone:
+
+        recommendation_message = (
+            f"Stay in {current_zone}. "
+            "It currently has the highest predicted demand "
+            "among the eligible zones."
+        )
+
+    else:
+
+        recommendation_message = (
+            f"Move towards {best_recommendation['zone']}. "
+            "It has the highest predicted demand "
+            "among the eligible zones."
+        )
+
+    return {
+        "success": True,
+        "driver_id": driver_id,
+        "current_zone": current_zone,
+        "distance_to_zone_center_km": zone_distance,
+        "date": current_date,
+        "hour": current_hour,
+        "maximum_relocation_distance_km": 5.0,
+        "recommendation_message": recommendation_message,
+        "best_recommendation": best_recommendation,
+        "recommendations": recommendations
     }
